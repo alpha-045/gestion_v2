@@ -29,6 +29,19 @@ export default function PointDeVente() {
     submitting
   } = usePOS();
 
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+  // Close sidebar on desktop resize
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 1024) {
+        setIsSidebarOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   const searchInputRef = useRef(null);
 
   // Focus search on F2
@@ -48,32 +61,40 @@ export default function PointDeVente() {
   }
 
   return (
-    <div className="pos-container">
-      {/* MAIN SECTION: PRODUCTS */}
+    <div className={`pos-container ${isSidebarOpen ? 'sidebar-open' : ''}`}>
       <div className="pos-main">
         <div className="pos-header">
-          <div className="pos-search-wrapper">
-            <Search className="pos-search-icon" size={20} />
-            <input
-              ref={searchInputRef}
-              className="pos-search-input"
-              placeholder="Rechercher article / Scanner code-barres... [F2]"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  // Try to find exact match by code_article (barcode)
-                  const exactMatch = articles.find(a => 
-                    a.code_article.toLowerCase() === search.toLowerCase().trim()
-                  );
-                  if (exactMatch) {
-                    addToCart(exactMatch);
-                    setSearch(''); // Clear search after adding
-                    e.preventDefault();
+          <div style={{ display: 'flex', gap: '15px', alignItems: 'center', width: '100%' }}>
+            <button 
+              className="pos-sidebar-toggle" 
+              onClick={() => setIsSidebarOpen(true)}
+              style={{ display: 'none' }} 
+            >
+              <Monitor size={24} />
+              <span className="cart-badge">{cart.length}</span>
+            </button>
+            <div className="pos-search-wrapper" style={{ flex: 1 }}>
+              <Search className="pos-search-icon" size={20} />
+              <input
+                ref={searchInputRef}
+                className="pos-search-input"
+                placeholder="Rechercher article / Scanner code-barres... [F2]"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    const exactMatch = articles.find(a => 
+                      a.code_article.toLowerCase() === search.toLowerCase().trim()
+                    );
+                    if (exactMatch) {
+                      addToCart(exactMatch);
+                      setSearch(''); 
+                      e.preventDefault();
+                    }
                   }
-                }
-              }}
-            />
+                }}
+              />
+            </div>
           </div>
         </div>
 
@@ -114,13 +135,12 @@ export default function PointDeVente() {
                     <Monitor size={40} />
                   </div>
                 )}
-                <div className={`pos-stock-badge pos-stock-${stockTone}`}>
-                  {stock <= 0 ? 'Rupture' : `Stock: ${stock}`}
-                </div>
+              
                 <div className="pos-price-pill">{price} MAD</div>
               </div>
               <div className="pos-product-info">
                 <div className="pos-product-name">{article.nom}</div>
+                <div className={`pos-stock-badge pos-stock-${stockTone}`}><label>Stock :</label> {article.stock}</div>
                 <div className="pos-product-meta">
                   <span className="pos-product-meta-code">{article.code_article}</span>
                 </div>
@@ -138,7 +158,14 @@ export default function PointDeVente() {
       </div>
 
       {/* SIDEBAR: CART */}
-      <div className="pos-sidebar">
+      {isSidebarOpen && <div className="pos-sidebar-overlay" onClick={() => setIsSidebarOpen(false)}></div>}
+      <div className={`pos-sidebar ${isSidebarOpen ? 'open' : ''}`}>
+        <div className="pos-sidebar-header">
+          <div className="pos-sidebar-title">Panier ({cart.length})</div>
+          <button className="pos-sidebar-close" onClick={() => setIsSidebarOpen(false)}>
+            <X size={24} />
+          </button>
+        </div>
         <div className="pos-client-section">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
             <User size={18} color="#64748b" />

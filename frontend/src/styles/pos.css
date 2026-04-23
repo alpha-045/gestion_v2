@@ -161,15 +161,13 @@
 }
 
 .pos-stock-badge {
-  position: absolute;
-  top: 12px;
-  left: 12px;
   padding: 8px 14px;
   border-radius: 14px;
   font-size: 14px;
   font-weight: 800;
   line-height: 1;
-  backdrop-filter: blur(12px);
+  display: flex;
+  justify-content: space-between;
   z-index: 2;
 }
 
@@ -236,13 +234,103 @@
   max-width: 100%;
 }
 
-/* Sidebar / Cart */
 .pos-sidebar {
   background: white;
   border-left: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.pos-sidebar-header {
+  display: none; /* Only visible on mobile */
+  padding: 15px 20px;
+  background: #0f172a;
+  color: white;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pos-sidebar-title {
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.pos-sidebar-close {
+  background: transparent;
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.pos-sidebar-toggle {
+  background: white;
+  border: 1px solid #e2e8f0;
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+  color: #64748b;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+}
+
+.cart-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background: #ef4444;
+  color: white;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 2px solid white;
+}
+
+@media (max-width: 1024px) {
+  .pos-container {
+    grid-template-columns: 1fr;
+  }
+
+  .pos-sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 350px;
+    z-index: 50;
+    transform: translateX(100%);
+    box-shadow: -10px 0 30px rgba(0,0,0,0.1);
+  }
+
+  .pos-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .pos-sidebar-header {
+    display: flex;
+  }
+
+  .pos-sidebar-toggle {
+    display: flex !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .pos-sidebar {
+    width: 100%;
+  }
+  
+  .pos-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
 }
 
 .pos-client-section {
@@ -413,11 +501,11 @@
   cursor: not-allowed;
 }
 
-/* Payment Modal Specific */
+
 .pos-payment-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 50px;
 }
 
 .payment-methods {
@@ -482,3 +570,12 @@
   font-weight: 900;
   color: #22c55e;
 }
+
+
+
+
+
+
+
+
+

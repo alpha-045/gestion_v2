@@ -223,30 +223,31 @@ function InvoiceModal({ facture, onClose }) {
             )}
           </div>
 
-          {/* Items Table */}
-          <table className="invoice-table">
-            <thead>
-              <tr>
-                <th>Article</th>
-                <th className="text-center">Prix Unitaire</th>
-                <th className="text-center">Qté</th>
-                <th className="text-right">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item, index) => (
-                <tr key={index}>
-                  <td>
-                    <div className="item-name">{item.article?.nom || 'Article inconnu'}</div>
-                    <div className="item-sku">{item.article?.code_article}</div>
-                  </td>
-                  <td className="text-center">{Number(item.prix_unitaire).toFixed(2)} MAD</td>
-                  <td className="text-center">{item.quantite}</td>
-                  <td className="text-right">{(item.quantite * item.prix_unitaire).toFixed(2)} MAD</td>
+          <div className="table-responsive">
+            <table className="invoice-table">
+              <thead>
+                <tr>
+                  <th>Article</th>
+                  <th className="text-center">Prix Unitaire</th>
+                  <th className="text-center">Qté</th>
+                  <th className="text-right">Total</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {items.map((item, index) => (
+                  <tr key={index}>
+                    <td>
+                      <div className="item-name">{item.article?.nom || 'Article inconnu'}</div>
+                      <div className="item-sku">{item.article?.code_article}</div>
+                    </td>
+                    <td className="text-center">{Number(item.prix_unitaire).toFixed(2)} MAD</td>
+                    <td className="text-center">{item.quantite}</td>
+                    <td className="text-right">{(item.quantite * item.prix_unitaire).toFixed(2)} MAD</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <div className="invoice-summary">
             <div className="summary-row total">
