@@ -12,7 +12,8 @@ import {
   CheckCircle,
   Clock,
   AlertCircle,
-  X
+  X,
+  RotateCcw
 } from 'lucide-react';
 
 import '../../styles/ventes.css';
@@ -24,6 +25,9 @@ export default function Factures() {
   const [filterStatut, setFilterStatut] = useState('all');
   const [selectedFacture, setSelectedFacture] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [returningItem, setReturningItem] = useState(null);
+  const [returningFacture, setReturningFacture] = useState(null);
 
   useEffect(() => {
     fetchFactures();
@@ -161,7 +165,7 @@ export default function Factures() {
                           onClick={() => {
                             setSelectedFacture(facture);
                             setIsModalOpen(true);
-                            setTimeout(() => window.print(), 100);
+                            setTimeout(() => window.print(), 300);
                           }}
                         >
                           <Download size={18} />
@@ -180,13 +184,34 @@ export default function Factures() {
         <InvoiceModal 
           facture={selectedFacture} 
           onClose={() => setIsModalOpen(false)} 
+          onReturnItem={(item) => {
+            setReturningItem(item);
+            setReturningFacture(selectedFacture);
+            setIsReturnModalOpen(true);
+          }}
+        />
+      )}
+
+      {isReturnModalOpen && returningItem && (
+        <ReturnModal
+          item={returningItem}
+          facture={returningFacture}
+          onClose={() => {
+            setIsReturnModalOpen(false);
+            setReturningItem(null);
+          }}
+          onSuccess={() => {
+            setIsReturnModalOpen(false);
+            setReturningItem(null);
+            fetchFactures(); // Refresh data
+          }}
         />
       )}
     </div>
   );
 }
 
-function InvoiceModal({ facture, onClose }) {
+function InvoiceModal({ facture, onClose, onReturnItem }) {
   const items = facture.vente?.items || [];
   
   return (
@@ -231,6 +256,7 @@ function InvoiceModal({ facture, onClose }) {
                   <th className="text-center">Prix Unitaire</th>
                   <th className="text-center">Qté</th>
                   <th className="text-right">Total</th>
+                  {/* <th className="text-right no-print">Action</th> */}
                 </tr>
               </thead>
               <tbody>
@@ -243,6 +269,16 @@ function InvoiceModal({ facture, onClose }) {
                     <td className="text-center">{Number(item.prix_unitaire).toFixed(2)} MAD</td>
                     <td className="text-center">{item.quantite}</td>
                     <td className="text-right">{(item.quantite * item.prix_unitaire).toFixed(2)} MAD</td>
+                    {/* <td className="text-right no-print">
+                      <button 
+                        className="btn-icon" 
+                        style={{ color: '#ef4444' }} 
+                        title="Retourner cet article"
+                        onClick={() => onReturnItem(item)}
+                      >
+                        <RotateCcw size={16} />
+                      </button>
+                    </td> */}
                   </tr>
                 ))}
               </tbody>

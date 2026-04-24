@@ -864,3 +864,124 @@
     gap: 8px;
   }
 }
+
+/* ========================================= */
+/* ======= MOVEMENTS HISTORY TABS ========= */
+/* ========================================= */
+.movements-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: thin;
+}
+
+.movements-tab-btn {
+  padding: 8px 18px;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  background: white;
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.movements-tab-btn:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+}
+
+.movements-tab-btn.active {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* ========================================= */
+/* ======= GROUPING & STATISTICS ========== */
+/* ========================================= */
+.group-header {
+  padding: 12px 16px;
+  background: #f8fafc;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-left: 5px solid #3b82f6;
+  margin-top: 30px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.movements-footer {
+ 
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  padding: 15px;
+}
+
+.stat-card {
+  background: white;
+  padding: 20px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+  transition: transform 0.2s;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+}
+
+.stat-card-label {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 6px;
+}
+
+.stat-card-value {
+  font-size: 28px;
+  font-weight: 900;
+  color: #0f172a;
+}
+
+/* ========================================= */
+/* =========== DETAILED VIEW ============== */
+/* ========================================= */
+.detail-item {
+  margin-bottom: 18px;
+}
+
+.detail-item-label {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.detail-item-value {
+  font-weight: 800;
+  color: #1e293b;
+  font-size: 15px;
+}
+
+.detail-note-box {
+  background: #f8fafc;
+  padding: 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #475569;
+  line-height: 1.5;
+  border: 1px solid #eef2f7;
+  margin-top: 8px;
+}

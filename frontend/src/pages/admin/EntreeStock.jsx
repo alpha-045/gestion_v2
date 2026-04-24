@@ -20,6 +20,7 @@ export default function EntreeStock() {
   const [sousCategories, setSousCategories] = useState([]);
   const [stocks, setStocks] = useState([]);
   const [mouvements, setMouvements] = useState([]);
+  const [fournisseurs, setFournisseurs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [, setError] = useState("");
@@ -43,10 +44,12 @@ export default function EntreeStock() {
 
   const [items, setItems] = useState([]);
   const [batchMotif, setBatchMotif] = useState("achat");
+  const [batchFournisseur, setBatchFournisseur] = useState("");
   const [batchNote, setBatchNote] = useState("");
 
   const [form, setForm] = useState({
     article_id: "",
+    fournisseur_id: "",
     motif: "achat",
     quantite: "",
     note: "",
@@ -56,11 +59,12 @@ export default function EntreeStock() {
     setLoading(true);
     setError("");
     try {
-      const [articlesRes, stockRes, mouvRes, scRes] = await Promise.all([
+      const [articlesRes, stockRes, mouvRes, scRes, fRes] = await Promise.all([
         apiFetch("/api/articles?per_page=1000"),
         apiFetch("/api/stock?per_page=1000"),
         apiFetch("/api/mouvements_stock?per_page=1000"),
         apiFetch("/api/sous_categories?per_page=1000"),
+        apiFetch("/api/fournisseurs?per_page=1000"),
       ]);
 
       const a = Array.isArray(articlesRes?.data)
@@ -73,11 +77,13 @@ export default function EntreeStock() {
         ? mouvRes.data
         : mouvRes?.data?.data || [];
       const sc = Array.isArray(scRes?.data) ? scRes.data : scRes?.data?.data || [];
+      const f = Array.isArray(fRes?.data) ? fRes.data : fRes?.data?.data || [];
 
       setArticles(a);
       setStocks(s);
       setMouvements(m);
       setSousCategories(sc);
+      setFournisseurs(f);
     } catch (e) {
       setError(e?.message || "Erreur");
     } finally {
@@ -179,6 +185,7 @@ export default function EntreeStock() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           article_id: Number(article_id),
+          fournisseur_id: form.fournisseur_id ? Number(form.fournisseur_id) : null,
           type_mouvement: "entree",
           motif: form.motif,
           quantite,
@@ -188,7 +195,7 @@ export default function EntreeStock() {
         }),
       });
 
-      setForm({ article_id: "", motif: "achat", quantite: "", note: "" });
+      setForm({ article_id: "", fournisseur_id: "", motif: "achat", quantite: "", note: "" });
       setSuccess("Entrée enregistrée");
       await loadAll();
     } catch (e2) {
@@ -485,6 +492,7 @@ export default function EntreeStock() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             article_id,
+            fournisseur_id: batchFournisseur ? Number(batchFournisseur) : null,
             type_mouvement: "entree",
             motif,
             quantite,
@@ -498,6 +506,7 @@ export default function EntreeStock() {
       setItems([]);
       setBarcode("");
       setBatchMotif("achat");
+      setBatchFournisseur("");
       setBatchNote("");
       setSuccess("Mouvement enregistré");
       showToast({
@@ -668,11 +677,30 @@ export default function EntreeStock() {
                     </label>
 
                     <label className="form-label">
+                      Fournisseur
+                      <select
+                        className="form-select"
+                        value={form.fournisseur_id}
+                        onChange={(e) =>
+                          setForm((p) => ({ ...p, fournisseur_id: e.target.value }))
+                        }
+                        disabled={loading || submitting}
+                      >
+                        <option value="">Aucun (optionnel)</option>
+                        {fournisseurs.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.nom}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="form-label">
                       Quantité
                       <input
                         className="form-input"
                         type="number"
-                        step="0.01"
+                        step="0.001"
                         value={form.quantite}
                         onChange={(e) =>
                           setForm((p) => ({ ...p, quantite: e.target.value }))
@@ -814,6 +842,35 @@ export default function EntreeStock() {
                           </button>
                         </div>
 
+                        <div className="ms-batch-controls" style={{ padding: '0 20px 15px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
+                          <div>
+                            <label className="form-label">Motif Global</label>
+                            <select className="form-select" value={batchMotif} onChange={e => setBatchMotif(e.target.value)}>
+                              <option value="achat">Achat</option>
+                              <option value="retour_client">Retour client</option>
+                              <option value="ajustement_entree">Ajustement entrée</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="form-label">Fournisseur Global</label>
+                            <select className="form-select" value={batchFournisseur} onChange={e => setBatchFournisseur(e.target.value)}>
+                              <option value="">Aucun (optionnel)</option>
+                              {fournisseurs.map(f => <option key={f.id} value={f.id}>{f.nom}</option>)}
+                            </select>
+                          </div>
+                          <div style={{ gridColumn: 'span 2' }}>
+                            <label className="form-label">Note / Référence</label>
+                            <textarea 
+                              className="form-input" 
+                              rows="1" 
+                              style={{ minHeight: '40px' }}
+                              value={batchNote} 
+                              onChange={e => setBatchNote(e.target.value)} 
+                              placeholder="Note globale pour cette entrée..."
+                            />
+                          </div>
+                        </div>
+
                         <div className="ms-items-table-wrap">
                           <table className="ms-items-table">
                             <thead>
@@ -861,7 +918,7 @@ export default function EntreeStock() {
                                       <input
                                         className="ms-form-input"
                                         type="number"
-                                        step="0.01"
+                                        step="0.001"
                                         value={it.quantite}
                                         onChange={(e) => {
                                           const v = e.target.value;

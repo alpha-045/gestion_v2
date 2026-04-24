@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Eye, Search, X } from "lucide-react";
+import { Eye, Search, X, RotateCcw } from "lucide-react";
+import { toast } from "../../lib/toast";
 import { useOutletContext } from "react-router-dom";
 import { apiFetch } from "../../lib/api";
 import { CSVLink } from "react-csv";
@@ -20,6 +21,8 @@ export default function Ventes() {
 
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [returningItem, setReturningItem] = useState(null);
 
   async function loadAll() {
     setLoading(true);
@@ -235,11 +238,47 @@ export default function Ventes() {
                   </div>
                 </div>
               </div>
-
               <div>
                 <div className="detail-label">Date</div>
                 <div className="detail-value detail-strong">
                   {formatDate(selected?.date_vente || selected?.created_at)}
+                </div>
+              </div>
+
+              <div style={{ marginTop: '20px' }}>
+                <div className="detail-label" style={{ marginBottom: '10px' }}>Articles</div>
+                <div className="table-responsive">
+                  <table className="orders-table" style={{ fontSize: '13px' }}>
+                    <thead>
+                      <tr>
+                        <th>Article</th>
+                        <th className="text-center">Qté</th>
+                        <th className="text-right">Total</th>
+                        <th className="text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(selected?.items || []).map((item, idx) => (
+                        <tr key={idx}>
+                          <td>{item.article?.nom || '—'}</td>
+                          <td className="text-center">{item.quantite}</td>
+                          <td className="text-right">{(item.quantite * item.prix_unitaire).toFixed(2)} MAD</td>
+                          <td className="text-right">
+                            <button 
+                              className="icon-pill" 
+                              style={{ color: '#ef4444' }} 
+                              onClick={() => {
+                                setReturningItem(item);
+                                setIsReturnModalOpen(true);
+                              }}
+                            >
+                              <RotateCcw size={16} />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             </div>
@@ -255,6 +294,96 @@ export default function Ventes() {
           </div>
         </div>
       ) : null}
+
+      {isReturnModalOpen && returningItem && (
+        <ReturnModal
+          item={returningItem}
+          vente={selected}
+          onClose={() => {
+            setIsReturnModalOpen(false);
+            setReturningItem(null);
+          }}
+          onSuccess={() => {
+            setIsReturnModalOpen(false);
+            setReturningItem(null);
+            loadAll(); // Refresh
+          }}
+        />
+      )}
     </section>
+  );
+}
+
+function ReturnModal({ item, vente, onClose, onSuccess }) {
+  const [qty, setQty] = useState(item.quantite);
+  const [motif, setMotif] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await apiFetch('/api/retours', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          vente_id: vente.id,
+          article_id: item.article_id,
+          quantite: Number(qty),
+          motif: motif
+        })
+      });
+      toast({ type: 'success', message: 'Retour enregistré' });
+      onSuccess();
+    } catch (err) {
+      toast({ type: 'error', message: err.message });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="modal-overlay" onClick={onClose} style={{ zIndex: 1100 }}>
+      <div className="modal" onClick={e => e.stopPropagation()} style={{ width: '400px' }}>
+        <div className="modal-head">
+          <div className="modal-title">Retour Article</div>
+          <button className="modal-close" onClick={onClose}><X size={20} /></button>
+        </div>
+        <form onSubmit={handleSubmit}>
+          <div className="modal-body">
+            <div style={{ marginBottom: '15px' }}>
+              <strong>Article:</strong> {item.article?.nom}
+            </div>
+            <div className="form-group" style={{ marginBottom: '15px' }}>
+              <label className="form-label">Quantité à retourner</label>
+              <input 
+                type="number" 
+                className="form-input" 
+                step="0.001" 
+                max={item.quantite} 
+                value={qty} 
+                onChange={e => setQty(e.target.value)}
+                required
+              />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Motif du retour</label>
+              <textarea 
+                className="form-input" 
+                value={motif} 
+                onChange={e => setMotif(e.target.value)}
+                placeholder="Cause du retour..."
+              />
+            </div>
+          </div>
+          <div className="modal-foot">
+            <button type="button" className="btn-ghost" onClick={onClose}>Annuler</button>
+            <button type="submit" className="btn-primary" disabled={loading || Number(qty) <= 0 || Number(qty) > item.quantite}>
+              {loading ? 'Traitement...' : 'Confirmer Retour'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }

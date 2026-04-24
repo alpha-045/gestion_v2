@@ -19,7 +19,7 @@ export function NotificationSettings({ settings, submitting, onSave }) {
       
       <form className="param-form" onSubmit={handleSubmit}>
         
-        <div style={{display: 'flex', flexDirection: 'column', gap: '15px', marginBottom: '10px'}}>
+        <div style={{display: 'flex', flexDirection: 'column', gap: '15px', marginBottom: '20px'}}>
           <label style={{display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: '600', color: '#0f172a', cursor: 'pointer'}}>
             <input 
               type="checkbox" 
@@ -28,16 +28,6 @@ export function NotificationSettings({ settings, submitting, onSave }) {
               style={{width: '18px', height: '18px', accentColor: '#3b82f6'}}
             />
             M&apos;alerter par Email pour chaque nouvelle commande
-          </label>
-
-          <label style={{display: 'flex', alignItems: 'center', gap: '10px', fontSize: '13px', fontWeight: '600', color: '#0f172a', cursor: 'pointer'}}>
-            <input 
-              type="checkbox" 
-              checked={form.notify_sms || false} 
-              onChange={e => handleChange('notify_sms', e.target.checked)} 
-              style={{width: '18px', height: '18px', accentColor: '#3b82f6'}}
-            />
-            Envoyer un SMS lors des livraisons urgentes
           </label>
         </div>
 

@@ -1,25 +1,33 @@
-## ❌ REMOVED — محيودين نهائياً
- 
-| العنصر | السبب |
-|---|---|
-| Paramètres > **Sécurité** (UI + backend) | محيودة بطلب صاحب المشروع |
-| Notifications > **Envoyer SMS lors livraisons urgentes** | محيودة بطلب صاحب المشروع |
- 
-## ✅ MODIFIED — تعديلات تمت بنجاح
+## 📋 New Tasks — Stock
 
-1. **Notifications**
-   - تحسين تصميم الـ Modal (أيقونة + زر إغلاق + ترتيب أفضل).
+### 📥 Entrée Stock — Optimisation
+- [ ] Barcode scanner → article يتزاد مباشرة بلا كليك
+- [ ] إلا سكان نفس article مرتين → quantité += 1
+- [ ] Quantité تقبل decimales (`0.5`, `0.200`)
+- [ ] Fournisseur selector (optional)
+- [ ] Note field
+- [ ] عند confirm:
+  - [ ] `stock.quantite` += quantite لكل article
+  - [ ] `mouvements_stock`: type=`entree`, motif=`achat`
 
-2. **Packs**
-   - تحسين الـ Input (أيقونة في الخلف + تنسيق أفضل).
-   - إصلاح مشكلة المسافات الزائدة في الـ Qty (تأكدت من الحجم 80%).
-   - تصميم Card أكثر وضوحاً.
+### 🔄 Mouvement de Stock — Optimisation
+- [ ] Filter tabs: Tous / Entrée 🟢 / Sortie 🔴 / Retour 🔵 / Ajustement 🟡
+- [ ] Filter période: Aujourd'hui / Hier / Semaine / Mois
+- [ ] Search par nom article ou code_article
+- [ ] Grouper les lignes par date (header par jour)
+- [ ] Color coding par type mouvement
+- [ ] Total entrées vs sorties فالأسفل
+- [ ] كليك sur ligne → détail complet (qui, quand, référence)
+- [ ] Export PDF / Excel ديال الحركات
+- [ ] Pagination أو infinite scroll
 
-3. **Dashboard**
-   - تصميم Table أحترافي (Boxed, أفضل تباعد, ترتيب أعمدة أفضل).
-   - تحسين تصميم الـ Charts (ألوان أفتح ومريحة للعين).
-   - تحديث الأيقونات لتبدو متناسقة أكثر (دائرة وخطوط واضحة).
-
-4. **Colors**
-   - تعديل الألوان لتكون أكثر تناسقاً مع الهوية البصرية (أزرق/أحمر/أخضر فاتح).
- 
+### 🗄️ Database — زيد column
+- [ ] زيد `fournisseur_id` فـ `mouvements_stock`:
+  ```sql
+  $table->foreignId('fournisseur_id')
+        ->nullable()
+        ->constrained('fournisseurs')
+        ->nullOnDelete()
+        ->after('article_id');
+  ```
+- [ ] `quantite` → بدل من `DECIMAL(10,2)` لـ `DECIMAL(10,3)` (باش يقبل 0.200)

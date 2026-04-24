@@ -211,23 +211,41 @@ class DashboardController extends Controller
 
     private function buildSummary(string $range, Carbon $start, Carbon $end, array $points): array
     {
-        if ($range !== 'week') {
-            $sorted = $points;
-            usort($sorted, fn($a, $b) => (int) $b['value'] <=> (int) $a['value']);
-            $top = array_slice($sorted, 0, 3);
+        // For today/yesterday, we aggregate by hour
+        if ($range === 'today' || $range === 'yesterday') {
+            $hours = [];
+            for ($h = 0; $h < 24; $h++) {
+                $bStart = $start->copy()->setTime($h, 0, 0);
+                $bEnd = $start->copy()->setTime($h, 59, 59);
+                
+                $orders = CommandeVente::query()
+                    ->whereBetween('date_commande', [$bStart, $bEnd])
+                    ->count();
+                
+                $revenue = Vente::query()
+                    ->whereBetween('date_vente', [$bStart, $bEnd])
+                    ->sum('montant_total');
 
-            $out = [];
-            foreach ($top as $idx => $p) {
-                $out[] = [
-                    'label' => (string) $p['day'],
-                    'orders' => (int) $p['value'],
-                    'revenue' => 0,
-                    'tag' => $idx === 0 ? 'Peak day' : ($idx === 2 ? 'Plus bas' : 'Stable'),
-                ];
+                if ($orders > 0) {
+                    $hours[] = [
+                        'label' => $h . 'h - ' . ($h + 1) . 'h',
+                        'orders' => $orders,
+                        'revenue' => (float) $revenue,
+                    ];
+                }
             }
-            return $out;
+            usort($hours, fn($a, $b) => $b['orders'] <=> $a['orders']);
+            $top = array_slice($hours, 0, 4);
+            
+            return array_map(fn($item, $idx) => [
+                'label' => $item['label'],
+                'orders' => $item['orders'],
+                'revenue' => $item['revenue'],
+                'tag' => $idx === 0 ? 'Peak hour' : 'Actif'
+            ], $top, array_keys($top));
         }
 
+        // For week/month, we aggregate by day
         $ordersByDate = CommandeVente::query()
             ->selectRaw('DATE(date_commande) as d, COUNT(*) as c')
             ->whereBetween('date_commande', [$start, $end])
@@ -246,29 +264,33 @@ class DashboardController extends Controller
         $cursor = $start->copy()->startOfDay();
         while ($cursor->lte($end)) {
             $d = $cursor->toDateString();
-            $days[] = [
-                'date' => $d,
-                'orders' => (int) ($ordersByDate->get($d)->c ?? 0),
-                'revenue' => (float) ($revenueByDate->get($d)->s ?? 0),
-            ];
+            $c = (int) ($ordersByDate->get($d)->c ?? 0);
+            if ($c > 0 || $range === 'week') {
+                $days[] = [
+                    'date' => $d,
+                    'orders' => $c,
+                    'revenue' => (float) ($revenueByDate->get($d)->s ?? 0),
+                ];
+            }
             $cursor->addDay();
         }
 
         usort($days, fn($a, $b) => $b['orders'] <=> $a['orders']);
-        $top = array_slice($days, 0, 3);
+        $top = array_slice($days, 0, 4);
 
-        $out = [];
-        foreach ($top as $idx => $row) {
+        return array_map(function($row, $idx) use ($range) {
             $date = Carbon::parse($row['date']);
-            $out[] = [
-                'label' => $date->locale('fr')->translatedFormat('l'),
+            $label = ($range === 'month') 
+                ? $date->locale('fr')->translatedFormat('d M')
+                : $date->locale('fr')->translatedFormat('l');
+
+            return [
+                'label' => ucfirst($label),
                 'orders' => (int) $row['orders'],
                 'revenue' => (float) $row['revenue'],
-                'tag' => $idx === 0 ? 'Peak day' : ($idx === 2 ? 'Plus bas' : 'Stable'),
+                'tag' => $idx === 0 ? 'Peak day' : ($idx === 3 ? 'Plus bas' : 'Stable'),
             ];
-        }
-
-        return $out;
+        }, $top, array_keys($top));
     }
 
     private function buildCalendar(Carbon $monthStart): array

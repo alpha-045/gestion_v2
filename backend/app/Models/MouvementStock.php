@@ -11,6 +11,7 @@ class MouvementStock extends Model
 
     protected $fillable = [
         'article_id',
+        'fournisseur_id',
         'type_mouvement',
         'motif',
         'quantite',
@@ -23,6 +24,11 @@ class MouvementStock extends Model
     public function article(): BelongsTo
     {
         return $this->belongsTo(Article::class, 'article_id');
+    }
+
+    public function fournisseur(): BelongsTo
+    {
+        return $this->belongsTo(Fournisseur::class, 'fournisseur_id');
     }
 
     public function utilisateur(): BelongsTo

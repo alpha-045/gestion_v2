@@ -12,6 +12,7 @@ function mapArticle(a) {
     stock: Number(a?.stock?.quantite ?? 0),
     img: a.image || '/imagelogin.png',
     categorie_id: a?.sous_categorie?.categorie_id || null,
+    unite: a.unite || 'pièce',
   };
 }
 
@@ -80,10 +81,15 @@ export function usePOS() {
     setCart(prev => prev.filter(item => item.id !== id));
   }, []);
 
-  const updateQty = useCallback((id, delta) => {
+  const updateQty = useCallback((id, val, isDelta = false) => {
     setCart(prev => prev.map(item => {
       if (item.id === id) {
-        const newQty = Math.max(1, item.qty + delta);
+        let newQty;
+        if (isDelta) {
+          newQty = Math.max(0, Number(item.qty) + Number(val));
+        } else {
+          newQty = Math.max(0, Number(val));
+        }
         return { ...item, qty: newQty };
       }
       return item;

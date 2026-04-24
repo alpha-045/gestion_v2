@@ -19,10 +19,10 @@ export function PaymentModal({ open, client, onClose, onSubmit, submitting }) {
 
   return (
     <div className="modal-overlay">
-      <div className="modal-content">
-        <div className="modal-header">
+      <div className="modal">
+        <div className="modal-head">
           <h2 className="modal-title">
-            <CreditCard size={20} className="mr-2" />
+            <CreditCard size={20} />
             Enregistrer un paiement
           </h2>
           <button className="modal-close" onClick={onClose}>
@@ -30,37 +30,35 @@ export function PaymentModal({ open, client, onClose, onSubmit, submitting }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} className="payment-form">
           <div className="modal-body">
-            <div className="client-info-box mb-4 p-3 bg-gray-50 rounded">
-              <p className="text-sm text-gray-600">Client:</p>
-              <p className="font-bold text-lg">{client?.nom}</p>
-              <p className="text-sm text-red-600">Dette actuelle: {Number(client?.solde || 0).toFixed(2)} MAD</p>
+            <div className="client-info-box">
+              <p className="client-info-label">Client:</p>
+              <p className="client-info-name">{client?.nom}</p>
+              <p className="client-info-debt">Dette actuelle: {Number(client?.solde || 0).toFixed(2)} MAD</p>
             </div>
 
-            <div className="form-group mb-4">
+            <div className="form-group">
               <label className="form-label">Montant du paiement (MAD)</label>
-              <div className="relative">
-                <input
-                  type="number"
-                  step="0.01"
-                  className="form-input"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="0.00"
-                  required
-                  autoFocus
-                  max={client?.solde}
-                />
-                {Number(amount) > Number(client?.solde) && (
-                  <p style={{ color: '#ef4444', fontSize: '12px', marginTop: '4px' }}>
-                    Le montant ne peut pas dépasser la dette ({Number(client?.solde).toFixed(2)} MAD)
-                  </p>
-                )}
-              </div>
+              <input
+                type="number"
+                step="0.01"
+                className="form-input"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="0.00"
+                required
+                autoFocus
+                max={client?.solde}
+              />
+              {Number(amount) > Number(client?.solde) && (
+                <p style={{ color: '#ef4444', fontSize: '12px', marginTop: '6px', fontWeight: 600 }}>
+                  Le montant ne peut pas dépasser la dette ({Number(client?.solde).toFixed(2)} MAD)
+                </p>
+              )}
             </div>
 
-            <div className="form-group mb-4">
+            <div className="form-group">
               <label className="form-label">Mode de paiement</label>
               <select 
                 className="form-input" 
@@ -74,7 +72,7 @@ export function PaymentModal({ open, client, onClose, onSubmit, submitting }) {
               </select>
             </div>
 
-            <div className="form-group">
+            <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label">Note / Référence</label>
               <textarea
                 className="form-input"
@@ -86,11 +84,11 @@ export function PaymentModal({ open, client, onClose, onSubmit, submitting }) {
             </div>
           </div>
 
-          <div className="modal-footer">
-            <button type="button" className="btn btn-light" onClick={onClose} disabled={submitting}>
+          <div className="modal-foot">
+            <button type="button" className="btn-ghost" onClick={onClose} disabled={submitting}>
               Annuler
             </button>
-            <button type="submit" className="btn btn-primary" disabled={submitting || !amount || Number(amount) <= 0 || Number(amount) > Number(client?.solde)}>
+            <button type="submit" className="btn-primary" disabled={submitting || !amount || Number(amount) <= 0 || Number(amount) > Number(client?.solde)}>
               {submitting ? 'Enregistrement...' : 'Confirmer le paiement'}
             </button>
           </div>

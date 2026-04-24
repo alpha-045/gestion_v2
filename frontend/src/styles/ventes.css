@@ -113,7 +113,6 @@
 .table-responsive,
 .orders-table-wrap {
   width: 100%;
-  overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -247,53 +246,6 @@
   to { transform: rotate(360deg); }
 }
 
-/* Print Specific */
-@media print {
-  /* Hide everything by default */
-  body * {
-    visibility: hidden !important;
-  }
-
-  /* Show only the printable invoice and its content */
-  #printable-invoice, #printable-invoice * {
-    visibility: visible !important;
-  }
-
-  /* Position the invoice at the very top of the printed page */
-  #printable-invoice {
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: white !important;
-  }
-
-  /* Ensure all parent containers don't clip or hide the invoice */
-  #root, .admin-layout, .content, .modal-overlay, .modal, .modal-body {
-    visibility: visible !important;
-    overflow: visible !important;
-    display: block !important;
-    position: static !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    border: none !important;
-    height: auto !important;
-    min-height: auto !important;
-  }
-
-  /* Force hide UI buttons and headers that shouldn't be on the receipt */
-  .modal-head, .modal-foot, .modal-close, button, .btn-primary, .btn-ghost {
-    display: none !important;
-  }
-
-  body {
-    background: white !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-}
 
 
 
@@ -307,6 +259,12 @@
 .invoice-body {
   padding: 40px !important;
   color: #1e293b;
+}
+
+@media print {
+  .invoice-body {
+    padding: 10px !important;
+  }
 }
 
 .invoice-header {

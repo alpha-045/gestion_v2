@@ -127,8 +127,9 @@
 }
 
 .nav-item-active {
-  background: #ef4444;
+  background: #3b82f6;
   color: #ffffff;
+  box-shadow: 0 10px 25px rgba(59, 130, 246, 0.2);
 }
 
 .nav-item-active .nav-icon {
@@ -512,7 +513,7 @@
   padding: 0 16px;
   border-radius: 10px;
   border: none;
-  background: #ef4444;
+  background: #3b82f6;
   color: #ffffff;
   font-weight: 700;
   cursor: pointer;
@@ -649,8 +650,8 @@
 }
 
 .view-btn-active {
-  border-color: #ef4444;
-  background: #ef4444;
+  border-color: #3b82f6;
+  background: #3b82f6;
   color: #ffffff;
 }
 
@@ -1202,5 +1203,77 @@
 @media (max-width: 900px) {
   .form-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ========================================= */
+/* =========== PRINT STYLES ================ */
+/* ========================================= */
+@media print {
+  /* 1. Collapse all UI elements to 0 size */
+  .sidebar, .topbar, .page-head, .filters-card, .btn-ghost, .btn-primary, 
+  .modal-head, .modal-foot, .modal-close, .orders-actions, .no-print,
+  .dash-head, .orders-card-head, .filters-grid, .dash-ranges {
+    display: none !important;
+  }
+
+  /* 2. Reset all layout containers to avoid fixed heights/overflows */
+  html, body, #root, .admin-shell, .admin-main, .content, .modal-overlay, .modal, .modal-body {
+    height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    position: static !important;
+    background: white !important;
+    display: block !important;
+  }
+
+  /* 3. Specifically hide siblings of the modal/invoice to prevent blank pages */
+  .admin-main > *:not(.content):not(.pos-container) { display: none !important; }
+  .content > *:not(.modal-overlay) { display: none !important; }
+  .pos-container > *:not(.modal-overlay) { display: none !important; }
+
+  /* 4. The printable invoice area */
+  #printable-invoice {
+    display: block !important;
+    position: relative !important; /* Changed from absolute to avoid cutoff */
+    width: 95% !important; /* Slightly less than 100% for safety */
+    margin: 0 auto !important;
+    padding: 15px !important;
+    background: white !important;
+    box-sizing: border-box !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Ensure all nested elements respect box-sizing */
+  #printable-invoice * {
+    box-sizing: border-box !important;
+  }
+
+  /* 5. Clean up table for print */
+  .invoice-table, .orders-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  .invoice-table th, .invoice-table td {
+    padding: 8px !important;
+    border-bottom: 1px solid #eee !important;
+  }
+
+  /* Hide return buttons in print */
+  .no-print, button {
+    display: none !important;
+  }
+
+  /* Specific fix for POS container */
+  .pos-container {
+    display: block !important;
+    height: auto !important;
   }
 }

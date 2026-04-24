@@ -1,4 +1,4 @@
-import { Plus, MessageCircle, Edit2, Trash2 } from 'lucide-react'
+import { Plus, MessageCircle, Edit2, Trash2, Search } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import Alert from '../../components/Alert'
 import { useAuth } from '../../auth/authContext'
@@ -72,9 +72,10 @@ export default function Packs() {
       <Alert type="error" message={error} />
 
       <div className="packs-toolbar">
-        <div className="tool-search packs-search">
+        <div className="packs-search-box">
+          <Search size={18} className="search-ico-bg" /> 
           <input
-            className="tool-search-input"
+            className="packs-search-input"
             placeholder="Rechercher un pack…"
             value={search}
             onChange={(e) => (setSearch ? setSearch(e.target.value) : null)}

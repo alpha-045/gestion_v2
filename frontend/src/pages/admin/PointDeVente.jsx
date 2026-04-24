@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Trash2, Plus, Minus, User, Monitor, X, Check } from 'lucide-react';
+import { Search, Trash2, Plus, Minus, User, Monitor, X } from 'lucide-react';
 import { usePOS } from '../../features/pos/usePOS';
 import '../../styles/pos.css';
 
@@ -212,12 +212,25 @@ export default function PointDeVente() {
                 </div>
                 <div className="pos-item-controls">
                   <div className="pos-qty-btns">
-                    <button className="pos-qty-btn" onClick={() => updateQty(item.id, -1)}><Minus size={14} /></button>
-                    <span className="pos-qty-value">{item.qty}</span>
-                    <button className="pos-qty-btn" onClick={() => updateQty(item.id, 1)}><Plus size={14} /></button>
+                    <button className="pos-qty-btn" onClick={() => updateQty(item.id, -1, true)}><Minus size={14} /></button>
+                    <input 
+                      className="pos-qty-input" 
+                      type="number" 
+                      step="0.001" 
+                      value={item.qty} 
+                      onChange={(e) => updateQty(item.id, e.target.value)}
+                      onFocus={(e) => e.target.select()}
+                    />
+                    <button className="pos-qty-btn" onClick={() => updateQty(item.id, 1, true)}><Plus size={14} /></button>
+                    <span className="pos-cart-unite">{item.unite}</span>
                   </div>
                   <div className="pos-item-total">
-                    {(selectedClient?.type_client === 'gros' ? item.prix_gros : item.prix) * item.qty} MAD
+                    <div style={{ fontSize: '14px', fontWeight: 900 }}>
+                      {((selectedClient?.type_client === 'gros' ? item.prix_gros : item.prix) * item.qty).toFixed(2)} MAD
+                    </div>
+                    <div style={{ fontSize: '10px', color: '#94a3b8', textAlign: 'right' }}>
+                      {item.qty} × {(selectedClient?.type_client === 'gros' ? item.prix_gros : item.prix).toFixed(2)}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -266,34 +279,10 @@ export default function PointDeVente() {
 
 function SuccessModal({ result, onClose }) {
   return (
-    <div className="modal-overlay">
-      <div className="modal" style={{ width: '400px', textAlign: 'center' }}>
-        <div className="modal-body" style={{ padding: '30px' }}>
-          <div style={{ marginBottom: '20px' }}>
-            <div style={{ 
-              width: '60px', 
-              height: '60px', 
-              background: '#dcfce7', 
-              color: '#16a34a', 
-              borderRadius: '50%', 
-              display: 'flex', 
-              alignItems: 'center', 
-              justifyContent: 'center',
-              margin: '0 auto 15px'
-            }}>
-              <Check size={32} />
-            </div>
-            <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#1e293b' }}>Vente confirmée!</h2>
-          </div>
-
-          <div id="printable-invoice" style={{ 
-            background: '#f8fafc', 
-            borderRadius: '12px', 
-            padding: '20px', 
-            marginBottom: '20px',
-            textAlign: 'left',
-            border: '1px dashed #cbd5e1'
-          }}>
+    <div className="modal-overlay pos-receipt-overlay">
+      <div className="modal pos-receipt-modal">
+        <div className="modal-body pos-receipt-body">
+          <div id="printable-invoice" className="pos-receipt-invoice">
             <div style={{ textAlign: 'center', marginBottom: '15px' }}>
               <h2 style={{ fontSize: '18px', fontWeight: 900, margin: 0, color: '#0f172a' }}>EL HERRI</h2>
               <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 10px' }}>Reçu de Vente</p>
@@ -322,17 +311,17 @@ function SuccessModal({ result, onClose }) {
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div className="pos-receipt-actions">
             <button 
               className="btn-primary" 
-              style={{ flex: 1, background: '#1e293b' }}
+              style={{ background: '#1e293b' }}
               onClick={() => window.print()}
             >
               Imprimer
             </button>
             <button 
               className="btn-ghost" 
-              style={{ flex: 1, border: '1px solid #e2e8f0' }}
+              style={{ border: '1px solid #e2e8f0' }}
               onClick={onClose}
             >
               Nouvelle vente

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   Bar,
   BarChart,
@@ -12,7 +11,19 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { apiFetch } from '../../lib/api'
+import { 
+  ChevronLeft, 
+  ChevronRight, 
+  ShoppingBag, 
+  DollarSign, 
+  TrendingUp, 
+  Award, 
+  Clock,
+  ArrowRight,
+  Download,
+  FileText
+} from 'lucide-react'
+import { apiFetch, getToken } from '../../lib/api'
 import Alert from '../../components/Alert'
 import '../../styles/dashboard.css'
 
@@ -186,6 +197,40 @@ export default function Dashboard() {
     }
   }, [range, selectedDate, month])
 
+  async function downloadReport() {
+    try {
+      const qs = new URLSearchParams({
+        range,
+        download: 'csv'
+      }).toString();
+      
+      const token = getToken();
+      // Ensure we use the correct base path
+      const url = `/api/admin/reports/sales?${qs}`;
+      
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'text/csv'
+        }
+      });
+      
+      if (!response.ok) throw new Error('Erreur lors du téléchargement');
+      
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.setAttribute('download', `rapport_ventes_${range}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(downloadUrl);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   function renderBestLabel(props) {
     const { x, y, width, value, payload } = props || {}
     if (!payload || payload.day !== bestDay) return null
@@ -293,6 +338,17 @@ export default function Dashboard() {
           </div>
         </div>
 
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <button 
+            className="btn-primary" 
+            style={{ height: '38px', borderRadius: '10px', fontSize: '13px', background: '#1e293b' }}
+            onClick={downloadReport}
+          >
+            <Download size={16} />
+            Rapport {rangeLabel}
+          </button>
+        </div>
+
         <div className="dash-ranges" role="tablist" aria-label="Période">
           <button
             className={range === 'today' ? 'dash-range dash-range-active' : 'dash-range'}
@@ -377,22 +433,29 @@ export default function Dashboard() {
           <div className="dash-metric dash-metric-red">
             <div className="dash-metric-head">
               <div className="dash-metric-title">Commandes</div>
-              <div className="dash-metric-badge" aria-hidden />
+              <div className="dash-metric-badge">
+                <ShoppingBag size={16} color="white" />
+              </div>
             </div>
             <div className="dash-metric-value">{loading ? '—' : ordersLabel}</div>
             <div className="dash-metric-sub">{periodLabel}</div>
           </div>
 
-          <div className="dash-metric">
+          <div className="dash-metric dash-metric-blue">
             <div className="dash-metric-head">
               <div className="dash-metric-title">Chiffre d&apos;affaires</div>
-              <div className="dash-metric-unit">DH</div>
+              <div className="dash-metric-badge">
+                <DollarSign size={16} color="#3b82f6" />
+              </div>
             </div>
             <div className="dash-metric-value dark">{loading ? '—' : revenueLabel}</div>
             <div className="dash-metric-trend">
-              <span className="dash-trend-pill">{loading ? '—' : revenueTrend}</span>
+              <span className="dash-trend-pill">
+                <TrendingUp size={14} style={{ marginRight: '4px' }} />
+                {loading ? '—' : revenueTrend}
+              </span>
             </div>
-            <div className="dash-metric-note">Données calculées à partir des ventes enregistrées.</div>
+            <div className="dash-metric-note">Données calculées à partir des ventes.</div>
           </div>
         </div>
 
@@ -433,7 +496,7 @@ export default function Dashboard() {
                     {chartData.map((entry) => (
                       <Cell
                         key={`cell-${entry.day}`}
-                        fill={entry.day === bestDay ? '#e10a0a' : 'rgba(225,10,10,0.28)'}
+                        fill={entry.day === bestDay ? '#3b82f6' : 'rgba(59, 130, 246, 0.15)'}
                       />
                     ))}
                     <LabelList dataKey="value" content={renderBestLabel} />
@@ -446,41 +509,55 @@ export default function Dashboard() {
           <div className="dash-card">
             <div className="dash-card-head dash-card-head-split">
               <div>
-                <div className="dash-card-title">Résumé</div>
+                <div className="dash-card-title">Résumé des périodes</div>
                 <div className="dash-card-sub">Synthèse des périodes les plus actives</div>
               </div>
-              <Link className="dash-link" to="/admin/commandes">
-                Voir détail
+              <Link className="dash-link" to="/admin/ventes">
+                Voir détail <ArrowRight size={14} style={{ marginLeft: '4px', verticalAlign: 'middle' }} />
               </Link>
             </div>
 
-            <div className="dash-summary">
-              {(summary || []).slice(0, 3).map((row, idx) => {
-                const label = row?.label ? String(row.label) : '—'
-                const cap = label.slice(0, 1).toUpperCase() + label.slice(1)
-                const orders = Number(row?.orders ?? 0)
-                const revenue = Number(row?.revenue ?? 0)
-                const amount = `${revenue.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} DH`
-                const tag = row?.tag ? String(row.tag) : ''
-                const tagCls =
-                  tag === 'Peak day' ? 'dash-tag dash-tag-green' : tag === 'Plus bas' ? 'dash-tag dash-tag-amber' : 'dash-tag'
-                const ico = idx === 0 ? '🏆' : idx === 1 ? '📈' : '🌤️'
-                return (
-                  <div key={`${label}-${idx}`} className="dash-summary-row">
-                    <div className="dash-summary-left">
-                      <div className="dash-summary-ico">{ico}</div>
-                      <div>
-                        <div className="dash-summary-title">{cap}</div>
-                        <div className="dash-summary-sub">{`${orders.toLocaleString('fr-FR')} commandes`}</div>
-                      </div>
-                    </div>
-                    <div className="dash-summary-right">
-                      <div className="dash-summary-amount">{amount}</div>
-                      <div className={tagCls}>{tag}</div>
-                    </div>
-                  </div>
-                )
-              })}
+            <div className="dash-table-wrap">
+              <table className="dash-table">
+                <thead>
+                  <tr>
+                    <th>Période</th>
+                    <th>Commandes</th>
+                    <th>Chiffre d'affaires</th>
+                    <th>Statut</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(summary || []).map((row, idx) => {
+                    const label = row?.label ? String(row.label) : '—'
+                    const orders = Number(row?.orders ?? 0)
+                    const revenue = Number(row?.revenue ?? 0)
+                    const amount = `${revenue.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} DH`
+                    const tag = row?.tag ? String(row.tag) : ''
+                    const tagCls =
+                      tag.includes('Peak') ? 'dash-tag dash-tag-green' : tag === 'Plus bas' ? 'dash-tag dash-tag-amber' : 'dash-tag'
+                    
+                    const Icon = idx === 0 ? Award : idx === 1 ? TrendingUp : Clock
+                    const iconColor = idx === 0 ? '#f59e0b' : idx === 1 ? '#10b981' : '#3b82f6'
+
+                    return (
+                      <tr key={`${label}-${idx}`}>
+                        <td>
+                          <div className="dash-table-cell-main">
+                            <div className="dash-table-icon" style={{ backgroundColor: `${iconColor}15`, color: iconColor }}>
+                              <Icon size={14} />
+                            </div>
+                            <span>{label}</span>
+                          </div>
+                        </td>
+                        <td><span className="dash-table-val">{orders.toLocaleString('fr-FR')} cmd</span></td>
+                        <td><span className="dash-table-amount">{amount}</span></td>
+                        <td><span className={tagCls}>{tag || 'Normal'}</span></td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>

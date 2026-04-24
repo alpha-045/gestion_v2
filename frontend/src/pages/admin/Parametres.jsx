@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Settings, CreditCard, Bell, Shield, Boxes, Plus, Pencil, Trash2, X } from 'lucide-react'
+import { Settings, CreditCard, Bell, Boxes, Plus, Pencil, Trash2, X } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/authContext'
 import { apiFetch } from '../../lib/api'
@@ -9,7 +9,7 @@ import { useParametres } from '../../features/parametres/useParametres'
 import { GeneralSettings } from '../../components/Parametres/GeneralSettings'
 import { BillingSettings } from '../../components/Parametres/BillingSettings'
 import { NotificationSettings } from '../../components/Parametres/NotificationSettings'
-import { SecuritySettings } from '../../components/Parametres/SecuritySettings'
+
 import '../../styles/parametres.css'
 
 function UniteModal({ open, mode = 'create', submitting, initialValues, onClose, onSubmit }) {
@@ -32,40 +32,59 @@ function UniteModal({ open, mode = 'create', submitting, initialValues, onClose,
 
   return (
     <div className="modal-overlay" onMouseDown={onClose}>
-      <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="modal modal-premium" onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <div className="modal-title">{mode === 'edit' ? 'Modifier l’unité' : 'Ajouter une unité'}</div>
+          <div className="modal-head-main">
+            <div className="modal-icon-bg">
+              <Boxes size={20} />
+            </div>
+            <div>
+              <div className="modal-title">{mode === 'edit' ? 'Modifier l’unité' : 'Ajouter une unité'}</div>
+              <div className="modal-subtitle">Gérez les unités de mesure de vos produits</div>
+            </div>
+          </div>
           <button className="modal-x" type="button" onClick={onClose} aria-label="Fermer" disabled={submitting}>
-            <X size={18} />
+            <X size={20} />
           </button>
         </div>
         <form className="modal-body" onSubmit={submit}>
-          <label className="form-label">
-            Nom
-            <input className="form-input" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Ex: pièce" />
-          </label>
-          <label className="form-label">
-            Description
+          <div className="form-group">
+            <label className="form-label">Nom de l'unité</label>
+            <input 
+              className="form-input" 
+              value={nom} 
+              onChange={(e) => setNom(e.target.value)} 
+              placeholder="Ex: Pièce, Kg, Litre..." 
+              required
+            />
+          </div>
+          
+          <div className="form-group">
+            <label className="form-label">Description (Optionnel)</label>
             <input
               className="form-input"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Optionnel"
+              placeholder="Détails supplémentaires..."
             />
-          </label>
-          <label className="form-label">
-            Statut
-            <select className="form-input" value={actif ? '1' : '0'} onChange={(e) => setActif(e.target.value === '1')}>
-              <option value="1">Actif</option>
-              <option value="0">Inactif</option>
-            </select>
-          </label>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Statut</label>
+            <div className="select-wrapper">
+              <select className="form-input" value={actif ? '1' : '0'} onChange={(e) => setActif(e.target.value === '1')}>
+                <option value="1">Actif — يعمل</option>
+                <option value="0">Inactif — متوقف</option>
+              </select>
+            </div>
+          </div>
+
           <div className="modal-foot">
             <button className="btn-ghost" type="button" onClick={onClose} disabled={submitting}>
               Annuler
             </button>
             <button className="btn-primary" type="submit" disabled={submitting || !nom.trim()}>
-              {mode === 'edit' ? 'Enregistrer' : 'Ajouter'}
+              {submitting ? 'Traitement...' : (mode === 'edit' ? 'Enregistrer les modifications' : 'Ajouter l’unité')}
             </button>
           </div>
         </form>
@@ -265,7 +284,6 @@ export default function Parametres() {
     { id: 'general', label: 'Général', icon: Settings },
     { id: 'facturation', label: 'Facturation', icon: CreditCard },
     { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'securite', label: 'Sécurité', icon: Shield },
     { id: 'unites', label: 'Unités', icon: Boxes },
   ]
 
@@ -331,14 +349,6 @@ export default function Parametres() {
             />
           )}
 
-          {activeTab === 'securite' && (
-            <SecuritySettings 
-              key={`securite-${JSON.stringify(settings || {})}`}
-              settings={settings} 
-              submitting={submitting} 
-              onSave={updateSettings} 
-            />
-          )}
 
           {activeTab === 'unites' && <UnitesSettings />}
         </div>

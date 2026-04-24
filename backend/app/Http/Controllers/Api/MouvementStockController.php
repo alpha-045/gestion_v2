@@ -8,10 +8,11 @@ class MouvementStockController extends CrudController
 {
     protected string $modelClass = MouvementStock::class;
 
-    protected array $with = ['article', 'utilisateur'];
+    protected array $with = ['article', 'utilisateur', 'fournisseur'];
 
     protected array $storeRules = [
         'article_id' => ['required', 'integer', 'exists:articles,id'],
+        'fournisseur_id' => ['nullable', 'integer', 'exists:fournisseurs,id'],
         'type_mouvement' => ['required', 'in:entree,sortie'],
         'motif' => ['required', 'in:achat,vente,perte,don,retour,ajustement'],
         'quantite' => ['required', 'numeric', 'gt:0'],

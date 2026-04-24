@@ -8,7 +8,7 @@ class VenteController extends CrudController
 {
     protected string $modelClass = Vente::class;
 
-    protected array $with = ['commande', 'client', 'utilisateur'];
+    protected array $with = ['commande', 'client', 'utilisateur', 'items.article'];
 
     protected array $storeRules = [
         'commande_vente_id' => ['required', 'integer', 'exists:commandes_vente,id', 'unique:ventes,commande_vente_id'],

@@ -22,9 +22,15 @@ use App\Http\Controllers\Api\POSController;
 use App\Http\Controllers\Api\FactureController;
 use App\Http\Controllers\Api\PaiementController;
 use App\Http\Controllers\Api\UniteController;
+use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\RetourController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn() => response()->json(['ok' => true]));
+
+Route::post('retours', [RetourController::class, 'store']);
+
+Route::middleware(['auth:sanctum', 'permission:systeme.stats'])->get('admin/reports/sales', [ReportController::class, 'salesReport']);
 
 Route::prefix('auth')->group(function () {
     Route::post('login', [AuthController::class, 'login']);

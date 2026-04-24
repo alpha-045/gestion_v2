@@ -80,7 +80,7 @@ class POSController extends Controller
                     'montant_total' => $request->montant_total,
                     'montant_remise' => 0,
                     'montant_paye' => $request->montant_paye,
-                    'mode_paiement' => $request->mode_paiement,
+                    'mode_paiement' => $request->montant_paye < $request->montant_total ? 'credit' : $request->mode_paiement,
                     'date_vente' => now(),
                     'utilisateur_id' => $userId,
                 ]);
