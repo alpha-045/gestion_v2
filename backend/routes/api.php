@@ -28,6 +28,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn() => response()->json(['ok' => true]));
 
+
+
 Route::post('retours', [RetourController::class, 'store']);
 
 Route::middleware(['auth:sanctum', 'permission:systeme.stats'])->get('admin/reports/sales', [ReportController::class, 'salesReport']);
