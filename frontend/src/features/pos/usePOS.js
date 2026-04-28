@@ -77,11 +77,12 @@ export function usePOS() {
           toast({ type: 'warning', message: `Stock maximum atteint (${article.stock})` });
           return prev;
         }
-        return prev.map(item => 
-          item.id === article.id ? { ...item, qty: item.qty + 1 } : item
-        );
+        // Move to top and increment
+        const filtered = prev.filter(item => item.id !== article.id);
+        return [{ ...existing, qty: Number(existing.qty) + 1 }, ...filtered];
       }
-      return [...prev, { ...article, qty: 1 }];
+      // Add new item to the top
+      return [{ ...article, qty: 1 }, ...prev];
     });
   }, []);
 

@@ -51,7 +51,7 @@ export default function Roles() {
         </button>
       </div>
 
-      <Alert type="error" message={error} />
+      {/* <Alert type="error" message={error} /> */}
 
       <div className="roles-layout">
         <div className="roles-main">

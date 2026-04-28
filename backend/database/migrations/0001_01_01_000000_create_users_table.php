@@ -35,7 +35,7 @@ return new class extends Migration
 
         Schema::create('sous_categories', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('categorie_id')->constrained('categories')->cascadeOnDelete();
+            $table->foreignId('categorie_id')->constrained('categories')->restrictOnDelete();
             $table->string('nom', 100);
             $table->text('description')->nullable();
             $table->timestamps();
@@ -43,7 +43,7 @@ return new class extends Migration
 
         Schema::create('articles', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('sous_categorie_id')->constrained('sous_categories')->cascadeOnDelete();
+            $table->foreignId('sous_categorie_id')->constrained('sous_categories')->restrictOnDelete();
             $table->string('code_article', 50)->unique();
             $table->string('nom', 150);
             $table->text('description')->nullable();

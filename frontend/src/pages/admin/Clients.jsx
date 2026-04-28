@@ -50,7 +50,7 @@ export default function Clients() {
     <section className="content">
       <div className="page-head">
         <div>
-          <div className="page-title">Clients — العملاء</div>
+          <div className="page-title">Clients</div>
           <div className="page-subtitle">Gestion des clients et de leurs soldes</div>
         </div>
         <button className="primary primary-pill" type="button" onClick={openAdd} disabled={loading}>

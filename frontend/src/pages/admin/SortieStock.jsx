@@ -327,27 +327,32 @@ export default function SortieStock() {
     }
 
     setItems((prev) => {
-      const idx = prev.findIndex(
+      const existingIdx = prev.findIndex(
         (it) => String(it.article_id) === String(a.id),
       );
-      if (idx >= 0) {
-        const next = [...prev];
-        next[idx] = {
-          ...next[idx],
-          quantite: Number(next[idx].quantite || 0) + 1,
-        };
-        return next;
+      if (existingIdx >= 0) {
+        const existing = prev[existingIdx];
+        const filtered = prev.filter((_, i) => i !== existingIdx);
+        return [
+          {
+            ...existing,
+            quantite: Number(existing.quantite || 0) + 1,
+          },
+          ...filtered,
+        ];
       }
       return [
-        ...prev,
         {
           article_id: a.id,
           code_article: a.code_article,
           nom: a.nom,
           quantite: 1,
         },
+        ...prev,
       ];
     });
+
+    setBarcode(""); // Clear barcode after successful add
 
     showToast({
       type: "success",
@@ -1132,9 +1137,12 @@ export default function SortieStock() {
                 : "ms-toast ms-toast-success"
             }
           >
+            <div className="ms-toast-icon">
+              {toast.type === "error" ? <X size={20} /> : <Check size={20} />}
+            </div>
             <div>
               <div className="ms-toast-title">{toast.title}</div>
-              <div className="ms-toast-msg">{toast.message}</div>
+              <div className="ms-toast-message">{toast.message}</div>
             </div>
           </div>
         </div>

@@ -55,7 +55,7 @@ export default function Packs() {
     <section className="content packs">
       <div className="page-head">
         <div>
-          <h1 className="page-title">Packs — الباقات</h1>
+          <h1 className="page-title">Packs</h1>
           <p className="page-subtitle">Créez des packs promotionnels et gérez les produits inclus</p>
         </div>
         <button

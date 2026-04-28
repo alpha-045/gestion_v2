@@ -280,7 +280,7 @@ export default function PointDeVente() {
           </button>
         </div>
         <div className="pos-client-section">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
             <User size={18} color="#64748b" />
             <span style={{ fontWeight: 700, fontSize: '14px', color: '#64748b' }}>Client</span>
           </div>
@@ -338,12 +338,12 @@ export default function PointDeVente() {
                     <span className="pos-cart-unite">{item.unite}</span>
                   </div>
                   <div className="pos-item-total">
-                    <div style={{ fontSize: '14px', fontWeight: 900 }}>
+                    <span className="pos-item-total-price">
                       {((selectedClient?.type_client === 'gros' ? item.prix_gros : item.prix) * item.qty).toFixed(2)} MAD
-                    </div>
-                    <div style={{ fontSize: '10px', color: '#94a3b8', textAlign: 'right' }}>
+                    </span>
+                    <span className="pos-item-breakdown">
                       {item.qty} × {(selectedClient?.type_client === 'gros' ? item.prix_gros : item.prix).toFixed(2)}
-                    </div>
+                    </span>
                   </div>
                 </div>
               </div>
