@@ -37,6 +37,70 @@
   flex-wrap: wrap; /* Permet aux éléments de passer à la ligne si besoin */
 }
 
+.ventes-card {
+  margin-top: 16px;
+  background: #ffffff;
+  border: 1px solid #eef2f7;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.ventes-card-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.ventes-card-title {
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.ventes-table-wrap {
+  width: 100%;
+  overflow: auto;
+}
+
+.ventes-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 820px;
+}
+
+.ventes-table th,
+.ventes-table td {
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 13px;
+}
+
+.ventes-table th {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 800;
+  background: #ffffff;
+}
+
+.ventes-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+.ventes-empty {
+  padding: 18px 16px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.ventes-empty-cell {
+  padding: 18px 16px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
 .search-box {
   position: relative;
   flex: 1;

@@ -1,1 +1,63 @@
+.stock-card {
+  margin-top: 16px;
+  background: #ffffff;
+  border: 1px solid #eef2f7;
+  border-radius: 14px;
+  overflow: hidden;
+}
 
+.stock-card-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.stock-card-title {
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.stock-table-wrap {
+  width: 100%;
+  overflow: auto;
+}
+
+.stock-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 820px;
+}
+
+.stock-table th,
+.stock-table td {
+  padding: 14px 16px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 13px;
+}
+
+.stock-table th {
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 800;
+  background: #ffffff;
+}
+
+.stock-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+.stock-empty {
+  padding: 18px 16px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.stock-empty-cell {
+  padding: 18px 16px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 13px;
+}

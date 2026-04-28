@@ -2,8 +2,8 @@ import { Pencil, Trash2 } from 'lucide-react'
 
 export function ViewFournisseurs({ filtered, openEdit, openDelete }) {
   return (
-    <div className="orders-table-wrap">
-      <table className="orders-table">
+    <div className="fournisseurs-table-wrap">
+      <table className="fournisseurs-table">
         <thead>
           <tr>
             <th>id</th>
@@ -35,7 +35,7 @@ export function ViewFournisseurs({ filtered, openEdit, openDelete }) {
                 </span>
               </td>
               <td>
-                <div className="orders-actions">
+                <div className="fournisseurs-actions">
                   <button
                     className="icon-pill"
                     type="button"
@@ -58,7 +58,7 @@ export function ViewFournisseurs({ filtered, openEdit, openDelete }) {
           ))}
           {filtered.length === 0 ? (
             <tr>
-              <td colSpan="7" className="orders-empty-cell">
+              <td colSpan="7" className="fournisseurs-empty-cell">
                 Aucun fournisseur
               </td>
             </tr>

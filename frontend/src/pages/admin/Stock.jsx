@@ -246,16 +246,16 @@ export default function Stock() {
       <Alert type="error" message={error} />
       <Alert type="success" message={success} />
 
-      <div className="orders-card">
-        <div className="orders-card-head">
-          <div className="orders-card-title">Liste du stock ({filtered.length})</div>
+      <div className="stock-card">
+        <div className="stock-card-head">
+          <div className="stock-card-title">Liste du stock ({filtered.length})</div>
         </div>
 
         {loading ? (
-          <div className="orders-empty">Loading…</div>
+          <div className="stock-empty">Loading…</div>
         ) : (
-          <div className="orders-table-wrap">
-            <table className="orders-table">
+          <div className="stock-table-wrap">
+            <table className="stock-table">
               <thead>
                 <tr>
                   <th>Produit</th>
@@ -285,7 +285,7 @@ export default function Stock() {
                         <span className={badgeCls}>{label}</span>
                       </td>
                       <td>
-                        <div className="orders-actions">
+                        <div className="stock-actions">
                           <button className="icon-pill" type="button" onClick={() => openEdit(s)} aria-label="Modifier">
                             <Pencil size={18} />
                           </button>
@@ -296,7 +296,7 @@ export default function Stock() {
                 })}
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan="5" className="orders-empty-cell">
+                    <td colSpan="5" className="stock-empty-cell">
                       Aucun stock
                     </td>
                   </tr>

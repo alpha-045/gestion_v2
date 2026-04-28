@@ -118,18 +118,18 @@ export default function Ventes() {
 
       <Alert type="error" message={error} />
 
-      <div className="orders-card">
-        <div className="orders-card-head">
-          <div className="orders-card-title">
+      <div className="ventes-card">
+        <div className="ventes-card-head">
+          <div className="ventes-card-title">
             Liste des ventes ({filtered.length})
           </div>
         </div>
 
         {loading ? (
-          <div className="orders-empty">Loading…</div>
+          <div className="ventes-empty">Loading…</div>
         ) : (
-          <div className="orders-table-wrap">
-            <table className="orders-table">
+          <div className="ventes-table-wrap">
+            <table className="ventes-table">
               <thead>
                 <tr>
                   <th>id</th>
@@ -159,7 +159,7 @@ export default function Ventes() {
                     </td>
                     <td>{formatDate(v?.date_vente || v?.created_at)}</td>
                     <td>
-                      <div className="orders-actions">
+                      <div className="ventes-actions">
                         <button
                           className="icon-pill"
                           type="button"
@@ -174,7 +174,7 @@ export default function Ventes() {
                 ))}
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan="8" className="orders-empty-cell">
+                    <td colSpan="8" className="ventes-empty-cell">
                       Aucune vente
                     </td>
                   </tr>
@@ -248,7 +248,7 @@ export default function Ventes() {
               <div style={{ marginTop: '20px' }}>
                 <div className="detail-label" style={{ marginBottom: '10px' }}>Articles</div>
                 <div className="table-responsive">
-                  <table className="orders-table" style={{ fontSize: '13px' }}>
+                  <table className="ventes-table" style={{ fontSize: '13px' }}>
                     <thead>
                       <tr>
                         <th>Article</th>

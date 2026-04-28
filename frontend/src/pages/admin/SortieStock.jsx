@@ -471,6 +471,10 @@ export default function SortieStock() {
         ajustement_sortie: "ajustement",
       };
       const motif = motifMap[batchMotif] || "vente";
+      
+      // Generate a unique batch number for this "Invoice" (Sortie)
+      const nowStr = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
+      const batchNumber = `SOR-${nowStr}-${Math.floor(1000 + Math.random() * 9000)}`;
 
       for (const it of items) {
         const article_id = Number(it.article_id);
@@ -513,7 +517,7 @@ export default function SortieStock() {
               motif: "vente",
               quantite,
               note: batchNote || null,
-              reference_type: "sortie",
+              reference_type: batchNumber, // Link all items to this invoice
               reference_id: null,
             }),
           });
@@ -772,7 +776,7 @@ export default function SortieStock() {
                     {/* ── اليسار: الكاميرا + السيرش ── */}
                     <div className="ms-scanner-left">
                       <div className="ms-viewfinder">
-                        <div className="ms-viewfinder-corners" />
+                        <div className="ms-viewfinder-corners"><span /></div>
                         <video
                           id={videoId}
                           className="ms-video"

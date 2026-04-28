@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Search, Trash2, Plus, Minus, User, Monitor, X } from 'lucide-react';
+import { Search, Trash2, Plus, Minus, User, Monitor, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { usePOS } from '../../features/pos/usePOS';
 import '../../styles/pos.css';
 
@@ -30,8 +30,17 @@ export default function PointDeVente() {
   } = usePOS();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [scannerMode, setScannerMode] = useState(true); // Default to scanner mode active
+  const itemsPerPage = 12;
 
-  // Close sidebar on desktop resize
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [search, selectedCategory]);
+
+  const totalPages = Math.ceil(articles.length / itemsPerPage) || 1;
+  const paginatedArticles = articles.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth > 1024) {
@@ -44,116 +53,220 @@ export default function PointDeVente() {
 
   const searchInputRef = useRef(null);
 
-  // Focus search on F2
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (e.key === 'F2') {
         e.preventDefault();
+        setScannerMode(false);
         searchInputRef.current?.focus();
+      }
+      if (e.key === 'F4') {
+        e.preventDefault();
+        setScannerMode(true);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  // Auto-focus search input when scanner mode is active
+  useEffect(() => {
+    if (scannerMode && !isPaymentModalOpen && !saleResult) {
+      const timer = setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [scannerMode, isPaymentModalOpen, saleResult, cart.length]); // Refocus after adding to cart too
+
+  useEffect(() => {
+    let barcodeBuffer = '';
+    let lastKeyTime = Date.now();
+
+    const handleGlobalKeyDown = (e) => {
+      // If we are typing in an input but NOT in scanner mode, ignore global barcode logic
+      if (
+        (document.activeElement?.tagName === 'INPUT' || document.activeElement?.tagName === 'TEXTAREA') &&
+        !scannerMode
+      ) {
+        return;
+      }
+
+      // Scanner mode: redirect all alphanumeric input to barcode buffer if not in an input
+      // OR even if in input if scannerMode is strictly forced (but let's be careful)
+      
+      const currentTime = Date.now();
+      if (currentTime - lastKeyTime > 100) { // Increased to 100ms for more reliability
+        barcodeBuffer = '';
+      }
+      lastKeyTime = currentTime;
+
+      if (e.key.length === 1 && /^[a-zA-Z0-9]$/.test(e.key)) {
+        barcodeBuffer += e.key;
+        // Optional: if in scanner mode and NOT in search input, prevent default to avoid accidental scrolling/triggers
+        // if (scannerMode && document.activeElement?.tagName !== 'INPUT') e.preventDefault();
+      } else if (e.key === 'Enter') {
+        if (barcodeBuffer.length >= 3) {
+          const code = barcodeBuffer.toLowerCase().trim();
+          const exactMatch = articles.find(a => 
+            a.code_article && a.code_article.toLowerCase() === code
+          );
+          if (exactMatch) {
+            addToCart(exactMatch);
+            setIsSidebarOpen(true);
+            // Visual feedback
+            toast({ type: 'success', message: `Ajouté: ${exactMatch.nom}` });
+          } else {
+            // Check if search input has a value that matches
+            const searchCode = search.toLowerCase().trim();
+            const searchMatch = articles.find(a => 
+              a.code_article && a.code_article.toLowerCase() === searchCode
+            );
+            if (searchMatch) {
+              addToCart(searchMatch);
+              setSearch('');
+              setIsSidebarOpen(true);
+            }
+          }
+          barcodeBuffer = '';
+          e.preventDefault();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
+  }, [articles, addToCart, isPaymentModalOpen, saleResult, scannerMode, search, setSearch]);
+
   if (loading && articles.length === 0) {
     return <div className="page">Chargement du POS...</div>;
   }
 
   return (
-    <div className={`pos-container ${isSidebarOpen ? 'sidebar-open' : ''}`}>
+    <div className={`pos-container ${isSidebarOpen ? 'sidebar-open' : ''} ${scannerMode ? 'scanner-active' : ''}`}>
       <div className="pos-main">
         <div className="pos-header">
-          <div style={{ display: 'flex', gap: '15px', alignItems: 'center', width: '100%' }}>
-            <button 
-              className="pos-sidebar-toggle" 
-              onClick={() => setIsSidebarOpen(true)}
-              style={{ display: 'none' }} 
-            >
-              <Monitor size={24} />
-              <span className="cart-badge">{cart.length}</span>
-            </button>
-            <div className="pos-search-wrapper" style={{ flex: 1 }}>
-              <Search className="pos-search-icon" size={20} />
-              <input
-                ref={searchInputRef}
-                className="pos-search-input"
-                placeholder="Rechercher article / Scanner code-barres... [F2]"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    const exactMatch = articles.find(a => 
-                      a.code_article.toLowerCase() === search.toLowerCase().trim()
-                    );
-                    if (exactMatch) {
-                      addToCart(exactMatch);
-                      setSearch(''); 
-                      e.preventDefault();
-                    }
-                  }
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="pos-categories">
-          <button
-            className={`pos-category-btn ${selectedCategory === 'all' ? 'active' : ''}`}
-            onClick={() => setSelectedCategory('all')}
-          >
-            Tous
-          </button>
-          {categories.map(cat => (
-            <button
-              key={cat.id}
-              className={`pos-category-btn ${String(selectedCategory) === String(cat.id) ? 'active' : ''}`}
-              onClick={() => setSelectedCategory(cat.id)}
-            >
-              {cat.nom}
-            </button>
-          ))}
-        </div>
-
-        <div className="pos-grid">
-          {articles.map((article) => {
-            const stock = Number(article.stock || 0)
-            const stockTone = stock <= 0 ? 'out' : stock <= 5 ? 'low' : 'ok'
-            const price = selectedClient?.type_client === 'gros' ? article.prix_gros : article.prix
-            return (
-            <div
-              key={article.id}
-              className="pos-product-card"
-              onClick={() => addToCart(article)}
-            >
-              <div className="pos-product-media">
-                {article.img && article.img !== '/imagelogin.png' ? (
-                  <img className="pos-product-img" src={article.img} alt={article.nom} loading="lazy" />
-                ) : (
-                  <div className="pos-product-img-fallback" aria-hidden="true">
-                    <Monitor size={40} />
-                  </div>
-                )}
-              
-                <div className="pos-price-pill">{price} MAD</div>
+            <div className="pos-header-content">
+              <div className="pos-header-left">
+                <button 
+                  className={`scanner-mode-btn ${scannerMode ? 'active' : ''}`}
+                  onClick={() => setScannerMode(!scannerMode)}
+                  title="Basculer Mode Scanner (F4)"
+                >
+                  <Monitor size={20} />
+                  <span>{scannerMode ? 'Mode Scanner' : 'Mode Recherche'}</span>
+                </button>
               </div>
-              <div className="pos-product-info">
-                <div className="pos-product-name">{article.nom}</div>
-                <div className={`pos-stock-badge pos-stock-${stockTone}`}><label>Stock :</label> {article.stock}</div>
-                <div className="pos-product-meta">
-                  <span className="pos-product-meta-code">{article.code_article}</span>
+
+              <div className="pos-header-center">
+                <div className="pos-search-wrapper">
+                  <Search className="pos-search-icon" size={20} />
+                  <input
+                    ref={searchInputRef}
+                    className="pos-search-input"
+                    placeholder={scannerMode ? "Prêt à scanner..." : "Rechercher un produit... [F2]"}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && search) {
+                        const exactMatch = articles.find(a => 
+                          a.code_article && a.code_article.toLowerCase() === search.toLowerCase().trim()
+                        );
+                        if (exactMatch) {
+                          addToCart(exactMatch);
+                          setSearch(''); 
+                          setIsSidebarOpen(true);
+                          e.preventDefault();
+                          // Visual feedback
+                          toast({ type: 'success', message: `Ajouté: ${exactMatch.nom}` });
+                        }
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="pos-header-right">
+                <button 
+                  className="mobile-cart-toggle" 
+                  onClick={() => setIsSidebarOpen(true)}
+                >
+                  <Monitor size={24} />
+                  <span className="cart-badge">{cart.length}</span>
+                </button>
+                <div className="pos-category-select-wrapper">
+                  <select
+                    className="pos-category-select"
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                  >
+                    <option value="all">Toutes catégories</option>
+                    {categories.map(cat => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.nom}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
             </div>
-            )
-          })}
-          {articles.length === 0 && (
-            <div className="pos-cart-empty" style={{ gridColumn: '1 / -1' }}>
-              <Search size={48} />
-              <p>Aucun produit trouvé</p>
+        </div>
+
+        <div className="pos-grid-container">
+            <div className="pos-grid">
+            {paginatedArticles.map((article) => {
+                const stock = Number(article.stock || 0)
+                const stockTone = stock <= 0 ? 'out' : stock <= 5 ? 'low' : 'ok'
+                const price = selectedClient?.type_client === 'gros' ? article.prix_gros : article.prix
+                return (
+                <div
+                key={article.id}
+                className="pos-product-card"
+                onClick={() => addToCart(article)}
+                >
+                <div className="pos-product-media">
+                    {article.img && article.img !== '/imagelogin.png' ? (
+                    <img className="pos-product-img" src={article.img} alt={article.nom} loading="lazy" />
+                    ) : (
+                    <div className="pos-product-img-fallback" aria-hidden="true">
+                        <Monitor size={40} />
+                    </div>
+                    )}
+                </div>
+                <div className="pos-product-info">
+                    <div className="pos-product-name">{article.nom}</div>
+                    <div className={`pos-stock-badge pos-stock-${stockTone}`}>Stock : {article.stock}</div>
+                    <div className="pos-price-text">{Number(price).toFixed(2)} MAD</div>
+                </div>
+                </div>
+                )
+            })}
+            {articles.length === 0 && (
+                <div className="pos-cart-empty" style={{ gridColumn: '1 / -1' }}>
+                <Search size={48} />
+                <p>Aucun produit trouvé</p>
+                </div>
+            )}
             </div>
-          )}
+
+            {articles.length > 0 && (
+                <div className="pos-pagination">
+                <button 
+                    className="pos-page-btn" 
+                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                    disabled={currentPage === 1}
+                >
+                    <ChevronLeft size={24} />
+                </button>
+                <button 
+                    className="pos-page-btn" 
+                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                    disabled={currentPage === totalPages}
+                >
+                    <ChevronRight size={24} />
+                </button>
+                </div>
+            )}
         </div>
       </div>
 
@@ -279,10 +392,10 @@ export default function PointDeVente() {
 
 function SuccessModal({ result, onClose }) {
   return (
-    <div className="modal-overlay pos-receipt-overlay">
+    <div id="printable-invoice" className="modal-overlay pos-receipt-overlay">
       <div className="modal pos-receipt-modal">
         <div className="modal-body pos-receipt-body">
-          <div id="printable-invoice" className="pos-receipt-invoice">
+          <div className="pos-receipt-invoice">
             <div style={{ textAlign: 'center', marginBottom: '15px' }}>
               <h2 style={{ fontSize: '18px', fontWeight: 900, margin: 0, color: '#0f172a' }}>EL HERRI</h2>
               <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 10px' }}>Reçu de Vente</p>
@@ -296,6 +409,37 @@ function SuccessModal({ result, onClose }) {
               <span style={{ color: '#64748b' }}>Client:</span>
               <span style={{ fontWeight: 700 }}>{result.client?.nom || 'Client de passage'}</span>
             </div>
+            <hr style={{ border: 'none', borderTop: '1px solid #e2e8f0', margin: '10px 0' }} />
+
+            {/* Liste des produits achetés */}
+            {result.items && result.items.length > 0 && (
+              <div style={{ marginBottom: '15px' }}>
+                <table style={{ width: '100%', fontSize: '12px', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>
+                      <th style={{ textAlign: 'left', paddingBottom: '5px' }}>Produit</th>
+                      <th style={{ textAlign: 'center', paddingBottom: '5px' }}>Qté</th>
+                      <th style={{ textAlign: 'right', paddingBottom: '5px' }}>Prix</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.items.map((item, index) => {
+                      const price = result.client?.type_client === 'gros' ? item.prix_gros : item.prix;
+                      return (
+                        <tr key={index}>
+                          <td style={{ padding: '5px 0', fontWeight: 600 }}>{item.nom}</td>
+                          <td style={{ padding: '5px 0', textAlign: 'center' }}>{item.qty}</td>
+                          <td style={{ padding: '5px 0', textAlign: 'right', fontWeight: 600 }}>
+                            {(price * item.qty).toFixed(2)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
             <hr style={{ border: 'none', borderTop: '1px solid #e2e8f0', margin: '10px 0' }} />
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
               <span style={{ color: '#64748b' }}>Total:</span>

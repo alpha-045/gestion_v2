@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Trash2, X } from 'lucide-react'
+import { Trash2, X , Package} from 'lucide-react'
 
 export default function PackModal({ open, mode, initialValues, articles, onClose, onSubmit }) {
   const [nom, setNom] = useState(() => initialValues?.nom ?? '')

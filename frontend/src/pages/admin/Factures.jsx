@@ -221,13 +221,13 @@ function InvoiceModal({ facture, onClose, onReturnItem }) {
   const items = facture.vente?.items || [];
   
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div id="printable-invoice" className="modal-overlay" onClick={onClose}>
       <div className="modal invoice-modal" onClick={e => e.stopPropagation()}>
         <div className="modal-head no-print">
           <div className="modal-title">Aperçu de la Facture</div>
           <button className="modal-x" onClick={onClose}><X size={20} /></button>
         </div>
-        <div className="modal-body invoice-body" id="printable-invoice">
+        <div className="modal-body invoice-body">
           {/* Invoice Header */}
           <div className="invoice-header">
             <div className="company-info">

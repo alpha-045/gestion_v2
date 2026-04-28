@@ -176,26 +176,8 @@
   gap: 14px;
 }
 
-.topbar-search {
-  flex: 1;
-  max-width: 640px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: #f8fafc;
-  border: 1px solid #eef2f7;
-  border-radius: 999px;
-  padding: 16px 14px;
-}
 
-.topbar-search-input {
-  border: none;
-  outline: none;
-  background: transparent;
-  width: 100%;
-  font-size: 13px;
-  color: #0f172a;
-}
+
 
 .topbar-actions {
   display: flex;
@@ -1210,70 +1192,49 @@
 /* =========== PRINT STYLES ================ */
 /* ========================================= */
 @media print {
-  /* 1. Collapse all UI elements to 0 size */
-  .sidebar, .topbar, .page-head, .filters-card, .btn-ghost, .btn-primary, 
-  .modal-head, .modal-foot, .modal-close, .orders-actions, .no-print,
-  .dash-head, .orders-card-head, .filters-grid, .dash-ranges {
+  /* 1. Hide everything by default using visibility */
+  body {
+    visibility: hidden !important;
+    background: white !important;
+  }
+
+  /* 2. Show ONLY the printable invoice */
+  #printable-invoice, #printable-invoice * {
+    visibility: visible !important;
+  }
+
+  /* 3. Position the invoice at the very top left of the physical page */
+  #printable-invoice {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+    background: white !important;
+  }
+
+  /* 4. Hide UI elements that might still take space or have borders */
+  .sidebar, .topbar, .modal-head, .modal-foot, .no-print, .btn-ghost, .btn-primary {
     display: none !important;
   }
 
-  /* 2. Reset all layout containers to avoid fixed heights/overflows */
-  html, body, #root, .admin-shell, .admin-main, .content, .modal-overlay, .modal, .modal-body {
-    height: auto !important;
-    min-height: auto !important;
-    max-height: none !important;
+  /* 5. Reset layouts that might interfere */
+  #root, .admin-shell, .admin-main, .content, .movements-page, .movements-shell, .pos-container, .modal-overlay, .modal, .modal-body {
+    display: block !important;
     overflow: visible !important;
     margin: 0 !important;
     padding: 0 !important;
     border: none !important;
     box-shadow: none !important;
-    width: 100% !important;
-    position: static !important;
-    background: white !important;
-    display: block !important;
-  }
-
-  /* 3. Specifically hide siblings of the modal/invoice to prevent blank pages */
-  .admin-main > *:not(.content):not(.pos-container) { display: none !important; }
-  .content > *:not(.modal-overlay) { display: none !important; }
-  .pos-container > *:not(.modal-overlay) { display: none !important; }
-
-  /* 4. The printable invoice area */
-  #printable-invoice {
-    display: block !important;
-    position: relative !important; /* Changed from absolute to avoid cutoff */
-    width: 95% !important; /* Slightly less than 100% for safety */
-    margin: 0 auto !important;
-    padding: 15px !important;
-    background: white !important;
-    box-sizing: border-box !important;
-    page-break-inside: avoid !important;
-  }
-
-  /* Ensure all nested elements respect box-sizing */
-  #printable-invoice * {
-    box-sizing: border-box !important;
-  }
-
-  /* 5. Clean up table for print */
-  .invoice-table, .orders-table {
-    width: 100% !important;
-    border-collapse: collapse !important;
-  }
-
-  .invoice-table th, .invoice-table td {
-    padding: 8px !important;
-    border-bottom: 1px solid #eee !important;
-  }
-
-  /* Hide return buttons in print */
-  .no-print, button {
-    display: none !important;
-  }
-
-  /* Specific fix for POS container */
-  .pos-container {
-    display: block !important;
     height: auto !important;
+    min-height: auto !important;
+    position: static !important;
+  }
+
+  @page {
+    margin: 0.5cm;
+    size: auto;
   }
 }

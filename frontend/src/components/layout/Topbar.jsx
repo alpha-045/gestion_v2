@@ -22,19 +22,8 @@ export default function Topbar({ user, search, onSearchChange, onLogout, onToggl
       <button className="icon-btn icon-btn-menu" type="button" onClick={onToggleSidebar} aria-label="Menu">
         {sidebarOpen ? <X size={18} color="#64748b" /> : <Menu size={18} color="#64748b" />}
       </button>
-      <div className="topbar-search">
-        <Search size={16} color="#94a3b8" />
-        <input
-          className="topbar-search-input"
-          placeholder="Rechercher des commandes, produits ou clients..."
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-        />
-      </div>
-
       <div className="topbar-actions">
         <NotificationBell />
-
         <div className="account" ref={ref}>
           <button className="user-chip" type="button" onClick={() => setOpen((v) => !v)}>
             <div className="avatar">

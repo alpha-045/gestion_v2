@@ -137,7 +137,6 @@ export function useProduitsPage({ search, setSearch, navigate }) {
       setSubmitting(true)
       setError('')
       setSuccess('')
-      let createdArticleId = null
       try {
         if (!values?.file) throw new Error('Image obligatoire.')
         const prixNum = Number(values.prix)
@@ -147,26 +146,17 @@ export function useProduitsPage({ search, setSearch, navigate }) {
 
         const code_article = (values?.code_article || '').toString().trim() || `ART-${Date.now()}`
 
-        const article = await createArticleWithImage({
+        // Single atomic call to create Article + Price + Stock
+        await createArticleWithImage({
           sous_categorie_id: values.sous_categorie_id,
           code_article,
           nom: values.nom,
           unite: values.unite || 'pièce',
           file: values.file,
-        })
-        createdArticleId = article?.id ?? null
-
-        await createPrixArticle({
-          article_id: article.id,
           prix_achat: 0,
           prix_vente: prixNum,
-          prix_gros: null,
-          prix_promo: null,
-        })
-
-        await createStock({
-          article_id: article.id,
-          quantite: 0,
+          prix_gros: prixNum,
+          stock_initial: 0,
           seuil_min: seuilMinNum,
         })
 
@@ -178,13 +168,6 @@ export function useProduitsPage({ search, setSearch, navigate }) {
         const msg = e?.message || 'Erreur'
         setError(msg)
         toast({ type: 'error', message: msg })
-        if (createdArticleId) {
-          try {
-            await deleteArticle(createdArticleId)
-          } catch (rollbackErr) {
-            void rollbackErr
-          }
-        }
       } finally {
         setSubmitting(false)
       }
@@ -223,7 +206,7 @@ export function useProduitsPage({ search, setSearch, navigate }) {
           await updatePrixArticle(editing.prix_id, {
             prix_achat: Number(editing.prix_achat ?? 0),
             prix_vente: prixNum,
-            prix_gros: null,
+            prix_gros: prixNum,
             prix_promo: null,
           })
         } else {
@@ -231,7 +214,7 @@ export function useProduitsPage({ search, setSearch, navigate }) {
             article_id: editing.id,
             prix_achat: 0,
             prix_vente: prixNum,
-            prix_gros: null,
+            prix_gros: prixNum,
             prix_promo: null,
           })
         }

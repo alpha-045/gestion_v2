@@ -458,6 +458,10 @@ export default function EntreeStock() {
         ajustement_entree: "ajustement",
       };
       const motif = motifMap[batchMotif] || "achat";
+      
+      // Generate a unique batch number for this "Invoice"
+      const nowStr = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
+      const batchNumber = `ENT-${nowStr}-${Math.floor(1000 + Math.random() * 9000)}`;
 
       for (const it of items) {
         const article_id = Number(it.article_id);
@@ -497,7 +501,7 @@ export default function EntreeStock() {
             motif,
             quantite,
             note: batchNote || null,
-            reference_type: "entree",
+            reference_type: batchNumber, // Using this as our "Invoice Number"
             reference_id: null,
           }),
         });
@@ -761,7 +765,7 @@ export default function EntreeStock() {
                   <div className="ms-scanner-layout">
                     <div className="ms-scanner-left">
                       <div className="ms-viewfinder">
-                        <div className="ms-viewfinder-corners" />
+                        <div className="ms-viewfinder-corners"><span /></div>
                         <video
                           id={videoId}
                           className="ms-video"

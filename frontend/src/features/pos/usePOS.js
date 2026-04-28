@@ -34,9 +34,9 @@ export function usePOS() {
     setLoading(true);
     try {
       const [artData, catData, cliData] = await Promise.all([
-        apiFetch('/api/articles'),
-        apiFetch('/api/categories'),
-        apiFetch('/api/clients')
+        apiFetch('/api/articles?per_page=1000'),
+        apiFetch('/api/categories?per_page=1000'),
+        apiFetch('/api/clients?per_page=1000')
       ]);
       
       const mappedArticles = (artData?.data || artData || []).map(mapArticle);
@@ -66,9 +66,17 @@ export function usePOS() {
 
   // Cart actions
   const addToCart = useCallback((article) => {
+    if (article.stock <= 0) {
+      toast({ type: 'error', message: `Stock épuisé pour "${article.nom}"` });
+      return;
+    }
     setCart(prev => {
       const existing = prev.find(item => item.id === article.id);
       if (existing) {
+        if (existing.qty + 1 > article.stock) {
+          toast({ type: 'warning', message: `Stock maximum atteint (${article.stock})` });
+          return prev;
+        }
         return prev.map(item => 
           item.id === article.id ? { ...item, qty: item.qty + 1 } : item
         );
@@ -86,10 +94,18 @@ export function usePOS() {
       if (item.id === id) {
         let newQty;
         if (isDelta) {
-          newQty = Math.max(0, Number(item.qty) + Number(val));
+          newQty = Number(item.qty) + Number(val);
         } else {
-          newQty = Math.max(0, Number(val));
+          newQty = Number(val);
         }
+        
+        if (newQty < 0) newQty = 0;
+        
+        if (newQty > item.stock) {
+          toast({ type: 'warning', message: `Stock maximum atteint (${item.stock})` });
+          newQty = item.stock;
+        }
+        
         return { ...item, qty: newQty };
       }
       return item;
@@ -145,7 +161,8 @@ export function usePOS() {
         client: selectedClient,
         total: totals.total,
         paid: paymentInfo.amountPaid,
-        change: Math.max(0, paymentInfo.amountPaid - totals.total)
+        change: Math.max(0, paymentInfo.amountPaid - totals.total),
+        items: [...cart]
       });
 
       toast({ type: 'success', message: 'Vente effectuée avec succès' });

@@ -19,9 +19,14 @@ class ArticleController extends CrudController
         'code_article' => ['required', 'string', 'max:50', 'unique:articles,code_article'],
         'nom' => ['required', 'string', 'max:150'],
         'description' => ['nullable', 'string'],
-        'unite' => ['nullable', 'string', 'max:20', 'exists:unites,nom'],
+        'unite' => ['nullable', 'string', 'max:20'],
         'image' => ['required','image'],
         'actif' => ['nullable', 'boolean'],
+        'prix_achat' => ['nullable', 'numeric', 'min:0'],
+        'prix_vente' => ['nullable', 'numeric', 'min:0'],
+        'prix_gros' => ['nullable', 'numeric', 'min:0'],
+        'stock_initial' => ['nullable', 'numeric'],
+        'seuil_min' => ['nullable', 'numeric', 'min:0'],
     ];
 
     protected array $updateRules = [
@@ -42,11 +47,32 @@ class ArticleController extends CrudController
         $model = new $this->modelClass();
 
         try {
-            $path = Storage::disk('public')->putFile('articles', $request->file('image'));
-            $data['image'] = Storage::url($path);
+            return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $data, $model) {
+                $path = Storage::disk('public')->putFile('articles', $request->file('image'));
+                $data['image'] = Storage::url($path);
 
-            $model->fill($data);
-            $model->save();
+                $model->fill($data);
+                $model->save();
+
+                if ($request->has('prix_vente')) {
+                    $model->prix()->create([
+                        'prix_achat' => $request->input('prix_achat', 0),
+                        'prix_vente' => $request->input('prix_vente', 0),
+                        'prix_gros' => $request->input('prix_gros', $request->input('prix_vente', 0)),
+                    ]);
+                }
+
+                if ($request->has('stock_initial')) {
+                    $model->stock()->create([
+                        'quantite' => $request->input('stock_initial', 0),
+                        'seuil_min' => $request->input('seuil_min', 5),
+                    ]);
+                }
+
+                $this->logAction('create', $model->getTable(), (int) $model->getKey(), $data);
+                $model->load($this->with);
+                return response()->json($model, 201);
+            });
         } catch (QueryException $e) {
             if ($this->isFkConstraint($e)) {
                 return response()->json([
@@ -57,9 +83,6 @@ class ArticleController extends CrudController
             }
             throw $e;
         }
-        $this->logAction('create', $model->getTable(), (int) $model->getKey(), $data);
-        $model->load($this->with);
-        return response()->json($model, 201);
     }
 
     public function update(Request $request, string $id)

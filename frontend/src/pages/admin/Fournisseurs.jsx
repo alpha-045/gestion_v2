@@ -75,15 +75,15 @@ export default function Fournisseurs() {
 
       <Alert type="error" message={error} />
 
-      <div className="orders-card">
-        <div className="orders-card-head">
-          <div className="orders-card-title">
+      <div className="fournisseurs-card">
+        <div className="fournisseurs-card-head">
+          <div className="fournisseurs-card-title">
             Liste des fournisseurs ({filtered.length})
           </div>
         </div>
 
         {loading ? (
-          <div className="orders-empty">Loading…</div>
+          <div className="fournisseurs-empty">Loading…</div>
         ) : (
           <ViewFournisseurs filtered={filtered} openEdit={openEdit} openDelete={openDelete} />
         )}

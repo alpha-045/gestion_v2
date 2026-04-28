@@ -338,16 +338,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <button 
-            className="btn-primary" 
-            style={{ height: '38px', borderRadius: '10px', fontSize: '13px', background: '#1e293b' }}
-            onClick={downloadReport}
-          >
-            <Download size={16} />
-            Rapport {rangeLabel}
-          </button>
-        </div> */}
+
 
         <div className="dash-ranges" role="tablist" aria-label="Période">
           <button

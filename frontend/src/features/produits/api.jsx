@@ -20,7 +20,10 @@ export async function fetchUnites(perPage = 1000) {
   return Array.isArray(data?.data) ? data.data : data?.data?.data || []
 }
 
-export async function createArticleWithImage({ sous_categorie_id, code_article, nom, unite, file }) {
+export async function createArticleWithImage({ 
+  sous_categorie_id, code_article, nom, unite, file,
+  prix_achat, prix_vente, prix_gros, stock_initial, seuil_min 
+}) {
   const form = new FormData()
   form.append('sous_categorie_id', String(sous_categorie_id))
   form.append('code_article', String(code_article))
@@ -28,6 +31,12 @@ export async function createArticleWithImage({ sous_categorie_id, code_article, 
   form.append('unite', String(unite || 'pièce'))
   form.append('actif', '1')
   form.append('image', file)
+  
+  if (prix_achat !== undefined && prix_achat !== null) form.append('prix_achat', String(prix_achat))
+  if (prix_vente !== undefined && prix_vente !== null) form.append('prix_vente', String(prix_vente))
+  if (prix_gros !== undefined && prix_gros !== null) form.append('prix_gros', String(prix_gros))
+  if (stock_initial !== undefined && stock_initial !== null) form.append('stock_initial', String(stock_initial))
+  if (seuil_min !== undefined && seuil_min !== null) form.append('seuil_min', String(seuil_min))
 
   return apiFetch('/api/articles', {
     method: 'POST',

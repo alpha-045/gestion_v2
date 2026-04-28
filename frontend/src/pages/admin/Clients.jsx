@@ -87,13 +87,13 @@ export default function Clients() {
 
       <Alert type="error" message={error} />
 
-      <div className="orders-card">
-        <div className="orders-card-head">
-          <div className="orders-card-title">Liste des clients ({filtered.length})</div>
+      <div className="clients-card">
+        <div className="clients-card-head">
+          <div className="clients-card-title">Liste des clients ({filtered.length})</div>
         </div>
 
         {loading ? (
-          <div className="orders-empty">Loading…</div>
+          <div className="clients-empty">Loading…</div>
         ) : (
           <ViewClients 
             filtered={filtered} 

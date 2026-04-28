@@ -6,8 +6,8 @@ export function ViewClients({ filtered, openEdit, openDelete, openPayment, openH
   }
 
   return (
-    <div className="orders-table-wrap">
-      <table className="orders-table">
+    <div className="clients-table-wrap">
+      <table className="clients-table">
         <thead>
           <tr>
             <th>id</th>
@@ -39,7 +39,7 @@ export function ViewClients({ filtered, openEdit, openDelete, openPayment, openH
                 </span>
               </td>
               <td>
-                <div className="orders-actions">
+                <div className="clients-actions">
                   <button 
                     className="icon-pill" 
                     type="button" 
@@ -78,7 +78,7 @@ export function ViewClients({ filtered, openEdit, openDelete, openPayment, openH
           ))}
           {filtered.length === 0 ? (
             <tr>
-              <td colSpan="8" className="orders-empty-cell">
+              <td colSpan="8" className="clients-empty-cell">
                 Aucun client
               </td>
             </tr>

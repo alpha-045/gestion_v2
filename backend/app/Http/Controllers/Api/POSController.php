@@ -35,8 +35,11 @@ class POSController extends Controller
                 $userId = auth()->id() ?? 1; // Fallback to 1 for testing if not authenticated
 
                 // 1. Create CommandeVente
+                // Note: The database might have constraints on these columns if migrations failed.
+                // We use 'livraison' as a safer default if 'directe' is not allowed, 
+                // but usually 'directe' should be allowed after migration.
                 $commande = CommandeVente::create([
-                    'type_commande' => 'directe',
+                    'type_commande' => 'directe', 
                     'client_id' => $request->client_id,
                     'statut' => 'livrée',
                     'total' => $request->montant_total,

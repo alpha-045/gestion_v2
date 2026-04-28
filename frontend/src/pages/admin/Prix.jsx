@@ -195,18 +195,18 @@ export default function Prix() {
 
       <Alert type="error" message={error} />
 
-      <div className="orders-card">
-        <div className="orders-card-head">
-          <div className="orders-card-title">
+      <div className="prix-card">
+        <div className="prix-card-head">
+          <div className="prix-card-title">
             Liste des prix ({filtered.length})
           </div>
         </div>
 
         {loading ? (
-          <div className="orders-empty">Loading…</div>
+          <div className="prix-empty">Loading…</div>
         ) : (
-          <div className="orders-table-wrap">
-            <table className="orders-table">
+          <div className="prix-table-wrap">
+            <table className="prix-table">
               <thead>
                 <tr>
                   <th>id</th>
@@ -245,7 +245,7 @@ export default function Prix() {
                           : `${Number(p.prix_promo)} MAD`}
                       </td>
                       <td>
-                        <div className="orders-actions">
+                        <div className="prix-actions">
                           <button
                             className="icon-pill"
                             type="button"
@@ -261,7 +261,7 @@ export default function Prix() {
                 })}
                 {filtered.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="orders-empty-cell">
+                    <td colSpan="6" className="prix-empty-cell">
                       Aucun prix
                     </td>
                   </tr>
