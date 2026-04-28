@@ -43,8 +43,6 @@ export default function Produits() {
 
   return (
     <section className="content">
-      <Alert type="error" message={error} />
-      <Alert type="success" message={success} />
       <div className="page-head">
         <div>
           <div className="page-title">Produits</div>
