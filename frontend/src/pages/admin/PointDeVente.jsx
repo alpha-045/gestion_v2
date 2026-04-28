@@ -272,7 +272,7 @@ export default function PointDeVente() {
 
       {/* SIDEBAR: CART */}
       {isSidebarOpen && <div className="pos-sidebar-overlay" onClick={() => setIsSidebarOpen(false)}></div>}
-      <div className={`pos-sidebar ${isSidebarOpen ? 'open' : ''}`}>
+      <div className={`pos-sidebar ${isSidebarOpen ? 'open' : 'closed'}`}>
         <div className="pos-sidebar-header">
           <div className="pos-sidebar-title">Panier ({cart.length})</div>
           <button className="pos-sidebar-close" onClick={() => setIsSidebarOpen(false)}>

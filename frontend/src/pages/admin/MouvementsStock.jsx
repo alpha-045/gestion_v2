@@ -203,7 +203,6 @@ export default function MouvementsStock() {
           ) : (
             <div className="m-timeline">
               {grouped.map(([date, group]) => {
-                // Group the group by reference_type (Invoice)
                 const invoices = {};
                 group.forEach(m => {
                   const ref = (m.reference_type && (m.reference_type.startsWith('ENT-') || m.reference_type.startsWith('SOR-'))) ? m.reference_type : 'Individual';
@@ -359,7 +358,7 @@ export default function MouvementsStock() {
         {selectedInvoice && (
           <div id="printable-invoice" className="modal-overlay" onClick={() => setSelectedInvoice(null)}>
             <div className="modal invoice-modal" onClick={e => e.stopPropagation()}>
-              <div className="modal-head">
+              <div className="modal-head no-print">
                 <div className="modal-title">Facture d'Entrée Stock</div>
                 <button className="modal-x" onClick={() => setSelectedInvoice(null)}><X size={20} /></button>
               </div>

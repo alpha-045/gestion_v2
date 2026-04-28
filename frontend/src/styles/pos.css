@@ -113,6 +113,12 @@
     border: 2px solid white;
 }
 
+.pos-sidebar-overlay{
+  position: fixed;  
+  display: none;
+  z-index: 10;
+}
+
 @media (max-width: 768px) {
     .mobile-cart-toggle {
         display: flex;
@@ -478,6 +484,13 @@
     transform: translateX(0);
   }
 
+  .pos-sidebar.closed {
+    transform: translateX(100%);
+    display: block;
+    position: absolute;
+ 
+  }
+
   .pos-sidebar-header {
     display: flex;
   }
@@ -830,10 +843,5 @@
 .pos-receipt-actions .btn-ghost {
   flex: 1;
 }
-
-
-
-
-
 
 
