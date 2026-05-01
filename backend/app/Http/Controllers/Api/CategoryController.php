@@ -13,13 +13,17 @@ class CategoryController extends CrudController
     protected array $with = ['sousCategories'];
 
     protected array $storeRules = [
-        'nom' => ['required', 'string', 'max:100'],
+        'nom' => ['nullable', 'string', 'max:100'],
+        'name_ar' => ['nullable', 'string', 'max:100'],
+        'name_fr' => ['nullable', 'string', 'max:100'],
         'description' => ['nullable', 'string'],
         'image' => ['required', 'image'],
     ];
 
     protected array $updateRules = [
         'nom' => ['sometimes', 'required', 'string', 'max:100'],
+        'name_ar' => ['nullable', 'string', 'max:100'],
+        'name_fr' => ['nullable', 'string', 'max:100'],
         'description' => ['nullable', 'string'],
         'image' => ['nullable', 'image'],
     ];
@@ -34,6 +38,7 @@ class CategoryController extends CrudController
         $path = Storage::disk('public')->putFile('categories', $request->file('image'));
         $data['image'] = Storage::url($path);
 
+        $data['nom'] = (!empty($data['name_fr']) ? $data['name_fr'] : (!empty($data['name_ar']) ? $data['name_ar'] : 'Sans nom'));
         $model->fill($data);
         $model->save();
 
@@ -56,6 +61,9 @@ class CategoryController extends CrudController
             $data['image'] = Storage::url($path);
         }
 
+        if (!empty($data['name_fr']) || !empty($data['name_ar'])) {
+            $data['nom'] = !empty($data['name_fr']) ? $data['name_fr'] : $data['name_ar'];
+        }
         $model->fill($data);
         $model->save();
 

@@ -35,6 +35,8 @@ export function useSubCategoriesPage(categoryId) {
         .map((s) => ({
           id: s.id,
           nom: s.nom,
+          name_ar: s.name_ar,
+          name_fr: s.name_fr,
           image: s.image || null,
           produits: Math.floor(Math.random() * 30),
         }))
@@ -67,6 +69,8 @@ export function useSubCategoriesPage(categoryId) {
     const form = new FormData()
     form.append('categorie_id', String(Number(categoryId)))
     form.append('nom', values.nom)
+    form.append('name_ar', values.name_ar)
+    form.append('name_fr', values.name_fr)
     form.append('description', '')
     form.append('image', values.file)
     await apiFetch('/api/sous_categories', { method: 'POST', body: form })

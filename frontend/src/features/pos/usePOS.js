@@ -28,21 +28,26 @@ export function usePOS() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [saleResult, setSaleResult] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [paymentMethods, setPaymentMethods] = useState([]);
 
   // Load initial data
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [artData, catData, cliData] = await Promise.all([
+      const [artData, catData, cliData, payData] = await Promise.all([
         apiFetch('/api/articles?per_page=1000'),
         apiFetch('/api/categories?per_page=1000'),
-        apiFetch('/api/clients?per_page=1000')
+        apiFetch('/api/clients?per_page=1000'),
+        apiFetch('/api/mode_paiements?per_page=1000')
       ]);
       
       const mappedArticles = (artData?.data || artData || []).map(mapArticle);
       setArticles(mappedArticles);
       setCategories(catData?.data || catData || []);
       setClients(cliData?.data || cliData || []);
+      
+      const allPay = payData?.data || payData || [];
+      setPaymentMethods(allPay.filter(p => p.actif));
     } catch {
       toast({ type: 'error', message: 'Erreur lors du chargement des données' });
     } finally {
@@ -57,10 +62,20 @@ export function usePOS() {
   // Filtered articles
   const filteredArticles = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return articles.filter(a => {
+    const filtered = articles.filter(a => {
       const matchSearch = !q || a.nom.toLowerCase().includes(q) || a.code_article.toLowerCase().includes(q);
       const matchCat = selectedCategory === 'all' || String(a.categorie_id) === String(selectedCategory);
       return matchSearch && matchCat;
+    });
+
+    // Prioritize products without real barcodes (auto-generated ART- or empty)
+    return [...filtered].sort((a, b) => {
+      const aNoBarcode = !a.code_article || a.code_article.startsWith('ART-');
+      const bNoBarcode = !b.code_article || b.code_article.startsWith('ART-');
+      
+      if (aNoBarcode && !bNoBarcode) return -1;
+      if (!aNoBarcode && bNoBarcode) return 1;
+      return 0;
     });
   }, [articles, search, selectedCategory]);
 
@@ -199,6 +214,7 @@ export function usePOS() {
     saleResult,
     setSaleResult,
     confirmSale,
-    submitting
+    submitting,
+    paymentMethods
   };
 }

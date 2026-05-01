@@ -22,32 +22,44 @@ function setMap(key, value) {
 }
 
 function CategoryModal({ open, mode = 'create', initialValues, onClose, onSubmit }) {
-  const [nom, setNom] = useState(() => initialValues?.nom ?? '')
+  const [nameAr, setNameAr] = useState(() => initialValues?.name_ar ?? '')
+  const [nameFr, setNameFr] = useState(() => initialValues?.name_fr ?? '')
   const [file, setFile] = useState(null)
 
   if (!open) return null
 
   function submit(e) {
     e.preventDefault()
-    if (!nom.trim()) return
+    if (!(nameAr.trim() || nameFr.trim())) return
     if (mode !== 'edit' && !file) return
-    onSubmit({ nom: nom.trim(), file })
+    onSubmit({ 
+      name_ar: nameAr.trim(),
+      name_fr: nameFr.trim(),
+      file 
+    })
   }
 
   return (
     <div className="modal-overlay" onMouseDown={onClose}>
       <div className="modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <div className="modal-title">{mode === 'edit' ? 'Modifier la catégorie' : 'Ajouter une catégorie'}</div>
+          <div className="modal-title">{mode === 'edit' ? 'Modifier une Famille de Catégories' : 'Ajouter une Famille de Catégories'}</div>
           <button className="modal-x" type="button" onClick={onClose} aria-label="Fermer">
             <X size={18} />
           </button>
         </div>
         <form className="modal-body" onSubmit={submit}>
-          <label className="form-label">
-            Nom
-            <input className="form-input" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Ex: Épicerie" />
-          </label>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+           
+            <label className="form-label">
+              Nom (Français)
+              <input className="form-input" value={nameFr} onChange={(e) => setNameFr(e.target.value)} placeholder="Ex: Epicerie" />
+            </label>
+             <label className="form-label">
+              Nom (Arabe)
+              <input className="form-input" value={nameAr} onChange={(e) => setNameAr(e.target.value)} placeholder=" مثال :بقالة" dir="rtl" />
+            </label>
+          </div>
           {mode === 'edit' && initialValues?.image ? (
             <div className="cat-image-preview">
               <img src={initialValues.image} alt={initialValues.nom || 'Catégorie'} />
@@ -61,7 +73,7 @@ function CategoryModal({ open, mode = 'create', initialValues, onClose, onSubmit
             <button className="btn-ghost" type="button" onClick={onClose}>
               Annuler
             </button>
-            <button className="btn-primary" type="submit" disabled={!nom.trim() || (mode !== 'edit' && !file)}>
+            <button className="btn-primary" type="submit" disabled={!(nameAr.trim() || nameFr.trim()) || (mode !== 'edit' && !file)}>
               {mode === 'edit' ? 'Enregistrer' : 'Ajouter'}
             </button>
           </div>
@@ -111,6 +123,8 @@ export default function Categories() {
         items.map((c) => ({
           id: c.id,
           nom: c.nom,
+          name_ar: c.name_ar,
+          name_fr: c.name_fr,
           image: c.image || null,
           produits: nextCount[c.id],
         }))
@@ -140,7 +154,8 @@ export default function Categories() {
 
   async function addCategory(values) {
     const form = new FormData()
-    form.append('nom', values.nom)
+    form.append('name_ar', values.name_ar)
+    form.append('name_fr', values.name_fr)
     form.append('description', '')
     form.append('image', values.file)
 
@@ -160,7 +175,8 @@ export default function Categories() {
     try {
       const form = new FormData()
       form.append('_method', 'PUT')
-      form.append('nom', values.nom)
+      form.append('name_ar', values.name_ar)
+      form.append('name_fr', values.name_fr)
       form.append('description', '')
       if (values.file) form.append('image', values.file)
 
@@ -190,18 +206,19 @@ export default function Categories() {
     <section className="content">
       <div className="page-head">
         <div>
-          <div className="page-title page-title-xl">Catégories</div>
-          <div className="page-subtitle">Organiser les produits par catégorie</div>
+          <div className="page-title page-title-xl">Familles de Catégories</div>
+          <div className="page-subtitle">Organiser les produits par familles de catégories</div>
         </div>
         <button className="primary primary-pill" type="button" onClick={() => setOpen(true)}>
           <Plus size={16} />
-          Ajouter Catégorie
+          Ajouter Famille de Catégories
         </button>
       </div>
 
       <Alert type="error" message={error} />
 
       <div className="cat-grid">
+      
         {loading ? <div className="products-empty">Loading…</div> : null}
         {!loading &&
           categories.map((c) => (
@@ -212,6 +229,11 @@ export default function Categories() {
               </div>
               <div>
                 <div className="cat-name">{c.nom}</div>
+                {(c.name_ar || c.name_fr) && (
+                  <div style={{ fontSize: '11px', color: '#64748b' }}>
+                    {c.name_fr} {c.name_ar && `| ${c.name_ar}`}
+                  </div>
+                )}
                 <div className="cat-count">{c.produits} produits</div>
               </div>
             </div>
@@ -232,7 +254,7 @@ export default function Categories() {
                 className="cat-icon-btn"
                 type="button"
                 onClick={() => navigate(`/admin/categories/${c.id}`)}
-                aria-label="Sous-catégories"
+                aria-label="Catégories"
               >
                 <FolderTree size={16} />
               </button>
@@ -246,7 +268,7 @@ export default function Categories() {
 
       <div className="cat-stats">
         <div>
-          <div className="cat-stats-label">Total Catégories</div>
+          <div className="cat-stats-label">Total Familles de Catégories</div>
           <div className="cat-stats-value">{totals.totalCategories}</div>
         </div>
         <div className="cat-stats-right">

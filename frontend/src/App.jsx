@@ -28,6 +28,9 @@ import ProductDetails from './pages/admin/ProductDetails'
 import Packs from './pages/admin/Packs'
 import Parametres from './pages/admin/Parametres'
 import MouvementsStock from './pages/admin/MouvementsStock'
+import CategoryProducts from './pages/admin/CategoryProducts'
+import Marques from './pages/admin/Marques'
+import ClientProfile from './pages/admin/ClientProfile'
 
 function RootRedirect() {
   const { user, loading, hasAnyPermission } = useAuth()
@@ -58,10 +61,13 @@ function App() {
           <Route path="produits/:id" element={<ProductDetails />} />
           <Route path="categories" element={<Categories />} />
           <Route path="categories/:categoryId" element={<SubCategories />} />
+          <Route path="categories/:categoryId/sub/:subCategoryId" element={<CategoryProducts />} />
+          <Route path="marques" element={<Marques />} />
 
           {/* ── GESTION DE TRAVAIL ── */}
           <Route path="fournisseurs" element={<Fournisseurs />} />
           <Route path="clients" element={<Clients />} />
+          <Route path="clients/:clientId/profile" element={<ClientProfile />} />
           <Route path="stock" element={<Stock />} />
           <Route path="mouvements-stock" element={<MouvementsStock />} />
           <Route path="mouvements-stock/entree" element={<EntreeStock />} />

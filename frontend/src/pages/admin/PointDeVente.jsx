@@ -26,7 +26,8 @@ export default function PointDeVente() {
     saleResult,
     setSaleResult,
     confirmSale,
-    submitting
+    submitting,
+    paymentMethods
   } = usePOS();
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -374,6 +375,7 @@ export default function PointDeVente() {
       {isPaymentModalOpen && (
         <PaymentModal
           total={totals.total}
+          paymentMethods={paymentMethods}
           onClose={() => setIsPaymentModalOpen(false)}
           onConfirm={confirmSale}
           submitting={submitting}
@@ -477,8 +479,11 @@ function SuccessModal({ result, onClose }) {
   );
 }
 
-function PaymentModal({ total, onClose, onConfirm, submitting }) {
-  const [method, setMethod] = useState('espèces');
+function PaymentModal({ total, paymentMethods, onClose, onConfirm, submitting }) {
+  const [method, setMethod] = useState(() => {
+    if (paymentMethods && paymentMethods.length > 0) return paymentMethods[0].nom.toLowerCase();
+    return 'espèces';
+  });
   const [amountPaid, setAmountPaid] = useState(total);
 
   return (
@@ -511,15 +516,21 @@ function PaymentModal({ total, onClose, onConfirm, submitting }) {
           <div style={{ marginTop: '20px' }}>
             <label className="form-label">Mode de paiement</label>
             <div className="payment-methods">
-              {['espèces', 'carte', 'virement', 'credit'].map(m => (
+              {paymentMethods.map(m => (
                 <button
-                  key={m}
-                  className={`method-btn ${method === m ? 'active' : ''}`}
-                  onClick={() => setMethod(m)}
+                  key={m.id}
+                  className={`method-btn ${method === m.nom.toLowerCase() ? 'active' : ''}`}
+                  onClick={() => setMethod(m.nom.toLowerCase())}
                 >
-                  <span style={{ textTransform: 'capitalize' }}>{m}</span>
+                  <span style={{ textTransform: 'capitalize' }}>{m.nom}</span>
                 </button>
               ))}
+              <button
+                className={`method-btn ${method === 'credit' ? 'active' : ''}`}
+                onClick={() => setMethod('credit')}
+              >
+                <span>Crédit</span>
+              </button>
             </div>
           </div>
 

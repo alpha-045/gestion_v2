@@ -1,4 +1,5 @@
-import { Pencil, Trash2, CreditCard, History } from 'lucide-react'
+import { Pencil, Trash2, CreditCard, History, User } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 export function ViewClients({ filtered, openEdit, openDelete, openPayment, openHistory }) {
   function typeLabel(t) {
@@ -40,6 +41,13 @@ export function ViewClients({ filtered, openEdit, openDelete, openPayment, openH
               </td>
               <td>
                 <div className="clients-actions">
+                  <Link 
+                    to={`/admin/clients/${c.id}/profile`}
+                    className="icon-pill" 
+                    title="Voir le profil complet"
+                  >
+                    <User size={18} />
+                  </Link>
                   <button 
                     className="icon-pill" 
                     type="button" 

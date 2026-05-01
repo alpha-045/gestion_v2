@@ -24,20 +24,20 @@ export default function SubCategories() {
     <section className="content">
       <div className="breadcrumb">
         <Link className="breadcrumb-link" to="/admin/categories">
-          Catégories
+          Famille de Catégories
         </Link>
         <span className="breadcrumb-sep">/</span>
-        <span className="breadcrumb-current">Sous-catégories</span>
+        <span className="breadcrumb-current">Catégories</span>
       </div>
 
       <div className="page-head">
         <div>
-          <div className="page-title">Sous-catégories</div>
+          <div className="page-title">Catégories</div>
           <div className="page-subtitle">{category?.nom ? `Catégorie: ${category.nom}` : `Catégorie ID: ${categoryId}`}</div>
         </div>
         <button className="primary primary-pill" type="button" onClick={() => setOpen(true)}>
           <Plus size={16} />
-          Ajouter Sous-catégorie
+          Ajouter Catégorie
         </button>
       </div>
 

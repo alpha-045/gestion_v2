@@ -13,6 +13,8 @@ class SousCategorie extends Model
     protected $fillable = [
         'categorie_id',
         'nom',
+        'name_ar',
+        'name_fr',
         'description',
         'image',
     ];

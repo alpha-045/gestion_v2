@@ -14,7 +14,9 @@ class SousCategorieController extends CrudController
 
     protected array $storeRules = [
         'categorie_id' => ['required', 'integer', 'exists:categories,id'],
-        'nom' => ['required', 'string', 'max:100'],
+        'nom' => ['nullable', 'string', 'max:100'],
+        'name_ar' => ['nullable', 'string', 'max:100'],
+        'name_fr' => ['nullable', 'string', 'max:100'],
         'description' => ['nullable', 'string'],
         'image' => ['required', 'image'],
     ];
@@ -22,6 +24,8 @@ class SousCategorieController extends CrudController
     protected array $updateRules = [
         'categorie_id' => ['sometimes', 'required', 'integer', 'exists:categories,id'],
         'nom' => ['sometimes', 'required', 'string', 'max:100'],
+        'name_ar' => ['nullable', 'string', 'max:100'],
+        'name_fr' => ['nullable', 'string', 'max:100'],
         'description' => ['nullable', 'string'],
         'image' => ['nullable', 'image'],
     ];
@@ -36,6 +40,7 @@ class SousCategorieController extends CrudController
         $path = Storage::disk('public')->putFile('sous_categories', $request->file('image'));
         $data['image'] = Storage::url($path);
 
+        $data['nom'] = (!empty($data['name_fr']) ? $data['name_fr'] : (!empty($data['name_ar']) ? $data['name_ar'] : 'Sans nom'));
         $model->fill($data);
         $model->save();
 
@@ -58,6 +63,9 @@ class SousCategorieController extends CrudController
             $data['image'] = Storage::url($path);
         }
 
+        if (!empty($data['name_fr']) || !empty($data['name_ar'])) {
+            $data['nom'] = !empty($data['name_fr']) ? $data['name_fr'] : $data['name_ar'];
+        }
         $model->fill($data);
         $model->save();
 

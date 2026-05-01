@@ -12,12 +12,15 @@ class ArticleController extends CrudController
 {
     protected string $modelClass = Article::class;
 
-    protected array $with = ['sousCategorie', 'prix', 'stock'];
+    protected array $with = ['sousCategorie', 'marque', 'prix', 'stock'];
 
     protected array $storeRules = [
         'sous_categorie_id' => ['required', 'integer', 'exists:sous_categories,id'],
+        'marque_id' => ['nullable', 'integer', 'exists:marques,id'],
         'code_article' => ['required', 'string', 'max:50', 'unique:articles,code_article'],
-        'nom' => ['required', 'string', 'max:150'],
+        'nom' => ['nullable', 'string', 'max:150'],
+        'name_ar' => ['nullable', 'string', 'max:150'],
+        'name_fr' => ['nullable', 'string', 'max:150'],
         'description' => ['nullable', 'string'],
         'unite' => ['nullable', 'string', 'max:20'],
         'image' => ['required','image'],
@@ -31,8 +34,11 @@ class ArticleController extends CrudController
 
     protected array $updateRules = [
         'sous_categorie_id' => ['sometimes', 'required', 'integer', 'exists:sous_categories,id'],
+        'marque_id' => ['nullable', 'integer', 'exists:marques,id'],
         'code_article' => ['sometimes', 'required', 'string', 'max:50'],
         'nom' => ['sometimes', 'required', 'string', 'max:150'],
+        'name_ar' => ['nullable', 'string', 'max:150'],
+        'name_fr' => ['nullable', 'string', 'max:150'],
         'description' => ['nullable', 'string'],
         'unite' => ['nullable', 'string', 'max:20', 'exists:unites,nom'],
         'image' => ['nullable', 'image'],
@@ -51,6 +57,7 @@ class ArticleController extends CrudController
                 $path = Storage::disk('public')->putFile('articles', $request->file('image'));
                 $data['image'] = Storage::url($path);
 
+                $data['nom'] = (!empty($data['name_fr']) ? $data['name_fr'] : (!empty($data['name_ar']) ? $data['name_ar'] : 'Sans nom'));
                 $model->fill($data);
                 $model->save();
 
@@ -108,6 +115,9 @@ class ArticleController extends CrudController
                 $data['image'] = Storage::url($path);
             }
 
+            if (!empty($data['name_fr']) || !empty($data['name_ar'])) {
+                $data['nom'] = !empty($data['name_fr']) ? $data['name_fr'] : $data['name_ar'];
+            }
             $model->fill($data);
             $model->save();
         } catch (QueryException $e) {

@@ -11,6 +11,7 @@ use App\Models\HistoriqueAction;
 use App\Models\LigneCommandeVente;
 use App\Models\MouvementStock;
 use App\Models\PrixArticle;
+use App\Models\Marque;
 use App\Models\Promotion;
 use App\Models\Role;
 use App\Models\Sortie;
@@ -116,6 +117,25 @@ class DatabaseSeeder extends Seeder
             ['description', 'actif', 'updated_at']
         );
 
+        DB::table('marques')->upsert(
+            [
+                ['nom' => 'Lesieur Cristal', 'description' => 'Leader marocain des huiles et graisses', 'created_at' => $now, 'updated_at' => $now],
+                ['nom' => 'Dari', 'description' => 'Expert du couscous et des pâtes', 'created_at' => $now, 'updated_at' => $now],
+                ['nom' => 'Centrale Danone', 'description' => 'Produits laitiers frais', 'created_at' => $now, 'updated_at' => $now],
+                ['nom' => 'Jaouda', 'description' => 'Coopérative laitière marocaine', 'created_at' => $now, 'updated_at' => $now],
+                ['nom' => 'Atay', 'description' => 'Thé vert de qualité supérieure', 'created_at' => $now, 'updated_at' => $now],
+                ['nom' => 'Sidi Ali', 'description' => 'Eau minérale naturelle', 'created_at' => $now, 'updated_at' => $now],
+                ['nom' => 'Ain Saïss', 'description' => 'Eau de source', 'created_at' => $now, 'updated_at' => $now],
+                ['nom' => 'Coca-Cola', 'description' => 'Boissons gazeuses', 'created_at' => $now, 'updated_at' => $now],
+            ],
+            ['nom'],
+            ['description', 'updated_at']
+        );
+
+        $this->call(ModePaiementSeeder::class);
+
+        $marqueIdsByName = DB::table('marques')->pluck('id', 'nom')->toArray();
+
         if (
             Category::query()->exists() ||
             SousCategorie::query()->exists() ||
@@ -148,6 +168,7 @@ class DatabaseSeeder extends Seeder
                                 'prix_achat'  => 38.00,
                                 'prix_vente'  => 52.00,
                                 'prix_gros'   => 46.00,
+                                'marque'      => 'Lesieur Cristal',
                                 'seuil_min'   => 10,
                             ],
                             [
@@ -159,6 +180,7 @@ class DatabaseSeeder extends Seeder
                                 'prix_achat'  => 65.00,
                                 'prix_vente'  => 80.00,
                                 'prix_gros'   => 73.00,
+                                'marque'      => 'Lesieur Cristal',
                                 'seuil_min'   => 8,
                             ],
                             [
@@ -237,6 +259,7 @@ class DatabaseSeeder extends Seeder
                                 'prix_achat'  => 6.00,
                                 'prix_vente'  => 9.50,
                                 'prix_gros'   => 8.20,
+                                'marque'      => 'Dari',
                                 'seuil_min'   => 30,
                             ],
                             [
@@ -282,6 +305,7 @@ class DatabaseSeeder extends Seeder
                                 'prix_achat'  => 28.00,
                                 'prix_vente'  => 42.00,
                                 'prix_gros'   => 37.00,
+                                'marque'      => 'Atay',
                                 'seuil_min'   => 15,
                             ],
                             [
@@ -310,6 +334,7 @@ class DatabaseSeeder extends Seeder
                                 'prix_achat'  => 4.00,
                                 'prix_vente'  => 6.50,
                                 'prix_gros'   => 5.50,
+                                'marque'      => 'Sidi Ali',
                                 'seuil_min'   => 48,
                             ],
                             [
@@ -321,6 +346,7 @@ class DatabaseSeeder extends Seeder
                                 'prix_achat'  => 7.50,
                                 'prix_vente'  => 11.00,
                                 'prix_gros'   => 9.50,
+                                'marque'      => 'Coca-Cola',
                                 'seuil_min'   => 24,
                             ],
                             [
@@ -332,6 +358,7 @@ class DatabaseSeeder extends Seeder
                                 'prix_achat'  => 10.00,
                                 'prix_vente'  => 16.00,
                                 'prix_gros'   => 14.00,
+                                'marque'      => 'Ain Saïss',
                                 'seuil_min'   => 24,
                             ],
                         ],
@@ -355,6 +382,7 @@ class DatabaseSeeder extends Seeder
                                 'prix_achat'  => 6.50,
                                 'prix_vente'  => 9.00,
                                 'prix_gros'   => 8.00,
+                                'marque'      => 'Centrale Danone',
                                 'seuil_min'   => 48,
                             ],
                             [
@@ -366,6 +394,7 @@ class DatabaseSeeder extends Seeder
                                 'prix_achat'  => 5.50,
                                 'prix_vente'  => 8.50,
                                 'prix_gros'   => 7.50,
+                                'marque'      => 'Jaouda',
                                 'seuil_min'   => 30,
                             ],
                         ],
@@ -394,6 +423,7 @@ class DatabaseSeeder extends Seeder
                                 'prix_achat'  => 14.00,
                                 'prix_vente'  => 20.00,
                                 'prix_gros'   => 17.50,
+                                'marque'      => 'Centrale Danone',
                                 'seuil_min'   => 15,
                             ],
                             [
@@ -581,6 +611,7 @@ class DatabaseSeeder extends Seeder
                 foreach ($scData['articles'] as $artData) {
                     $article = Article::query()->create([
                         'sous_categorie_id' => $sc->id,
+                        'marque_id'         => isset($artData['marque']) ? ($marqueIdsByName[$artData['marque']] ?? null) : null,
                         'code_article'      => $artData['code'],
                         'nom'               => $artData['nom'],
                         'description'       => $artData['description'],

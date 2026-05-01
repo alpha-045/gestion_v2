@@ -1,5 +1,5 @@
 import { useOutletContext } from 'react-router-dom'
-import { LayoutGrid, List, Plus, Search } from 'lucide-react'
+import { LayoutGrid, List, Plus, Search, Download } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import ProductModal from '../../components/products/ProductModal'
 import ProductRow from '../../components/products/ProductRow'
@@ -19,9 +19,11 @@ export default function Produits() {
     deleting,
     view,
     categoryId,
+    subCategoryId,
     sousCategories,
     categories,
     unites,
+    marques,
     loading,
     error,
     success,
@@ -29,6 +31,7 @@ export default function Produits() {
     filtered,
     setView,
     setCategoryId,
+    setSubCategoryId,
     setOpen,
     setConfirmOpen,
     setDeleting,
@@ -39,6 +42,7 @@ export default function Produits() {
     addProduct,
     updateProduct,
     deleteProduct,
+    exportProducts,
   } = useProduitsPage({ search, setSearch, navigate })
 
   return (
@@ -48,10 +52,16 @@ export default function Produits() {
           <div className="page-title">Produits</div>
           <div className="page-subtitle">Gérer le catalogue de produits</div>
         </div>
-        <button className="primary primary-pill" type="button" onClick={openCreate}>
-          <Plus size={16} />
-          Ajouter Produit
-        </button>
+        <div className="page-head-actions">
+          <button className="btn-secondary" type="button" onClick={exportProducts}>
+            <Download size={16} />
+            Exporter Tout
+          </button>
+          <button className="primary primary-pill" type="button" onClick={openCreate}>
+            <Plus size={16} />
+            Ajouter Produit
+          </button>
+        </div>
       </div>
 
       <div className="toolbar">
@@ -66,13 +76,27 @@ export default function Produits() {
             />
           </div>
 
-          <select className="tool-select" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="all">Toutes catégories</option>
+          <select className="tool-select" value={categoryId} onChange={(e) => {
+            setCategoryId(e.target.value)
+            setSubCategoryId('all')
+          }}>
+            <option value="all">Toutes Familles</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nom}
               </option>
             ))}
+          </select>
+
+          <select className="tool-select" value={subCategoryId} onChange={(e) => setSubCategoryId(e.target.value)}>
+            <option value="all">Toutes Catégories</option>
+            {sousCategories
+              .filter((sc) => categoryId === 'all' || String(sc.categorie_id) === String(categoryId))
+              .map((sc) => (
+                <option key={sc.id} value={sc.id}>
+                  {sc.nom}
+                </option>
+              ))}
           </select>
         </div>
 
@@ -122,6 +146,7 @@ export default function Produits() {
         initialValues={modalMode === 'edit' ? editing : null}
         sousCategories={sousCategories}
         unites={unites}
+        marques={marques}
         onClose={() => setOpen(false)}
         onSubmit={modalMode === 'edit' ? updateProduct : addProduct}
       />

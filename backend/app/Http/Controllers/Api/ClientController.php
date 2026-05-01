@@ -30,7 +30,7 @@ class ClientController extends CrudController
     {
         $client = Client::findOrFail($id);
         
-        $ventes = \App\Models\Vente::with('facture')
+        $ventes = \App\Models\Vente::with(['facture', 'items.article'])
             ->where('client_id', $id)
             ->orderBy('created_at', 'desc')
             ->get();
@@ -39,10 +39,13 @@ class ClientController extends CrudController
             ->orderBy('created_at', 'desc')
             ->get();
             
+        $total_spent = $ventes->sum('montant_total');
+            
         return response()->json([
             'client' => $client,
             'ventes' => $ventes,
-            'paiements' => $paiements
+            'paiements' => $paiements,
+            'total_spent' => $total_spent
         ]);
     }
 }

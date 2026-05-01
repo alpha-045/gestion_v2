@@ -1,10 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"; // Added useCallback just in case
 import { ChevronDown, X } from "lucide-react";
-import {
-  BarcodeFormat,
-  BrowserMultiFormatReader,
-  DecodeHintType,
-} from "@zxing/library";
 import Alert from "../Alert";
 import { toast } from "../../lib/toast";
 
@@ -14,10 +9,12 @@ export default function ProductModal({
   initialValues,
   sousCategories,
   unites,
+  marques,
   onClose,
   onSubmit,
 }) {
-  const [nom, setNom] = useState(() => initialValues?.nom ?? "");
+  const [nameAr, setNameAr] = useState(() => initialValues?.name_ar ?? "");
+  const [nameFr, setNameFr] = useState(() => initialValues?.name_fr ?? "");
   const [prix, setPrix] = useState(() => (initialValues?.prix != null ? String(initialValues.prix) : ""));
   const [stock, setStock] = useState(() => (initialValues?.seuil_min != null ? String(initialValues.seuil_min) : ""));
   const [sousCategorieId, setSousCategorieId] = useState(() =>
@@ -25,13 +22,11 @@ export default function ProductModal({
   );
   const [unite, setUnite] = useState(() => initialValues?.unite ?? "pièce");
   const [codeArticle, setCodeArticle] = useState(() => initialValues?.code_article ?? "");
+  const [marqueId, setMarqueId] = useState(() =>
+    initialValues?.marque_id != null ? String(initialValues.marque_id) : "",
+  );
   const [file, setFile] = useState(null);
-  const [scanning, setScanning] = useState(false);
-  const [cameraError, setCameraError] = useState("");
-  const readerRef = useRef(null);
 
-  // Video ID defined here so it's available everywhere
-  const videoId = "product-scan-video";
 
   const uniteOptions = useMemo(() => {
     const listFromApi = Array.isArray(unites) ? unites.map((u) => u?.nom).filter(Boolean) : [];
@@ -50,153 +45,40 @@ export default function ProductModal({
     return (
       imageOk &&
       codeArticle.trim() &&
-      nom.trim() &&
+      (nameAr.trim() || nameFr.trim()) &&
       prix !== "" &&
       sousCategorieId &&
       unite
     );
-  }, [codeArticle, nom, prix, sousCategorieId, unite, file, mode]);
+  }, [codeArticle, nameAr, nameFr, prix, sousCategorieId, unite, file, mode]);
 
-  function stopScanner() {
-    try {
-      readerRef.current?.reset?.();
-    } catch (e) {
-      void e;
-    }
-    readerRef.current = null;
-    const video = document.getElementById(videoId);
-    const stream = video?.srcObject;
-    if (stream && typeof stream.getTracks === "function") {
-      for (const t of stream.getTracks()) t.stop();
-    }
-    if (video) video.srcObject = null;
-    setScanning(false);
-  }
-
-  function stopScannerNoState() {
-    try {
-      readerRef.current?.reset?.();
-    } catch (e) {
-      void e;
-    }
-    readerRef.current = null;
-    const video = document.getElementById(videoId);
-    const stream = video?.srcObject;
-    if (stream && typeof stream.getTracks === "function") {
-      for (const t of stream.getTracks()) t.stop();
-    }
-    if (video) video.srcObject = null;
-  }
-
-  useEffect(() => {
-    if (open) return;
-    try {
-      readerRef.current?.reset?.();
-    } catch (e) {
-      void e;
-    }
-    readerRef.current = null;
-    stopScannerNoState();
-  }, [open]);
-
-  // Wrap handleClose in useCallback to avoid dependency issues in the useEffect above
   const handleClose = useCallback(() => {
-    stopScanner();
     onClose?.();
   }, [onClose]);
-  // --- KEYDOWN USEEFFECT MOVED UP ---
+
   useEffect(() => {
     if (!open) return;
-
     function onKeyDown(e) {
       if (e.key === "Escape") handleClose();
     }
-
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, handleClose]); // Added handleClose to deps for correctness, see note below
+  }, [open, handleClose]);
 
-  // --- NOW WE CAN RETURN EARLY ---
   if (!open) return null;
-
-  function startScanner() {
-    setCameraError("");
-    setScanning(true);
-    try {
-      const hints = new Map();
-      hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-        BarcodeFormat.EAN_13,
-        BarcodeFormat.EAN_8,
-        BarcodeFormat.CODE_128,
-        BarcodeFormat.QR_CODE,
-      ]);
-      hints.set(DecodeHintType.TRY_HARDER, true);
-
-      const reader = new BrowserMultiFormatReader(hints, 500);
-      readerRef.current = reader;
-      const constraints = {
-        audio: false,
-        video: {
-          facingMode: { ideal: "environment" },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-      };
-
-      const maybePromise = reader.decodeFromConstraints(
-        constraints,
-        videoId,
-        (result, err) => {
-          if (result) {
-            const text = result.getText?.() ? result.getText() : String(result);
-            const value = (text || "").toString().trim();
-            if (!value) return;
-            setCodeArticle(value);
-            setCameraError("");
-            toast({ type: "success", message: `Code scanné: ${value}` });
-            reader.reset();
-            setScanning(false);
-            return;
-          }
-
-          if (
-            err &&
-            err.name &&
-            err.name !== "NotFoundException" &&
-            err.name !== "ChecksumException" &&
-            err.name !== "FormatException"
-          ) {
-            setCameraError("Erreur scanner: " + err.name);
-          }
-        },
-      );
-
-      if (maybePromise?.catch) {
-        maybePromise.catch(() => {
-          setCameraError("Accès caméra refusé ou indisponible.");
-          setScanning(false);
-        });
-      }
-    } catch {
-      setCameraError(
-        "Impossible d'accéder à la caméra. Vérifie les permissions.",
-      );
-      setScanning(false);
-    }
-  }
 
   function submit(e) {
     e.preventDefault();
     if (!canSubmit) return;
-    stopScanner();
-
 
     onSubmit?.({
       code_article: codeArticle.trim(),
-      nom: nom.trim(),
+      name_ar: nameAr.trim(),
+      name_fr: nameFr.trim(),
       prix: Number(prix),
       seuil_min: stock === "" ? 0 : Number(stock),
       sous_categorie_id: Number(sousCategorieId),
+      marque_id: marqueId ? Number(marqueId) : null,
       unite,
       file,
     });
@@ -222,58 +104,43 @@ export default function ProductModal({
         </div>
 
         <form className="modal-body-product" onSubmit={submit}>
-          <div className="product-scan">
-            <div className="product-scan-video">
-              <video
-                id={videoId}
-                className="product-scan-el"
-                muted
-                playsInline
-                autoPlay
-              />
-              <div className="product-scan-line" />
-            </div>
-            <div className="product-scan-actions">
-              <button
-                className="btn-primary"
-                type="button"
-                onClick={() => (scanning ? stopScanner() : startScanner())}
-              >
-                {scanning ? "Arrêter" : "Démarrer"}
-              </button>
-              <div className="product-scan-hint">
-                Place le code-barres dans le cadre.
-              </div>
-            </div>
-            <Alert type="error" message={cameraError} />
-
-            <label className="form-label">
+          <div className="right-part-product">
+                <label className="form-label">
               Code-barres / Code article
               <input
                 className="form-input"
+                autoFocus
                 value={codeArticle}
                 onChange={(e) => setCodeArticle(e.target.value)}
                 placeholder="Ex: 613000123456"
-             
                 required
               />
-              {mode !== "edit" ? (
-                <div className="file-hint">
-                  Scanne le code-barres pour remplir ce champ.
-                </div>
-              ) : null}
+              <div className="file-hint">
+                Scannez le code avec votre lecteur USB.
+              </div>
             </label>
-          </div>
-          <div className="right-part-product">
-            <label className="form-label">
-              Nom du produit
-              <input
-                className="form-input"
-                value={nom}
-                onChange={(e) => setNom(e.target.value)}
-                placeholder="Ex: Tomates"
-              />
-            </label>
+            <div className="form-grid">
+              <label className="form-label">
+                Nom (Français)
+                <input 
+                  className="form-input"
+                  value={nameFr}
+                  onChange={(e) => setNameFr(e.target.value)}
+                  placeholder="Ex: Tomates"
+                />
+              </label>
+
+              <label className="form-label">
+                Nom (Arabe)
+                <input
+                  className="form-input"
+                  value={nameAr}
+                  onChange={(e) => setNameAr(e.target.value)}
+                  placeholder="Ex: طماطم"
+                  dir="rtl"
+                />
+              </label>
+            </div>
 
             <div className="form-grid">
               <label className="form-label">
@@ -331,6 +198,25 @@ export default function ProductModal({
                     <option key={sc.id} value={sc.id}>
                       {(sc?.categorie?.nom ? `${sc.categorie.nom} / ` : "") +
                         sc.nom}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="select-ico" size={16} />
+              </div>
+            </label>
+
+            <label className="form-label">
+              Marque
+              <div className="select-wrap">
+                <select
+                  className="form-select"
+                  value={marqueId}
+                  onChange={(e) => setMarqueId(e.target.value)}
+                >
+                  <option value="">Sans marque</option>
+                  {marques?.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nom}
                     </option>
                   ))}
                 </select>

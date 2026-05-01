@@ -20,14 +20,21 @@ export async function fetchUnites(perPage = 1000) {
   return Array.isArray(data?.data) ? data.data : data?.data?.data || []
 }
 
+export async function fetchMarques(perPage = 1000) {
+  const data = await apiFetch(`/api/marques?per_page=${perPage}`)
+  return Array.isArray(data?.data) ? data.data : data?.data?.data || []
+}
+
 export async function createArticleWithImage({ 
-  sous_categorie_id, code_article, nom, unite, file,
+  sous_categorie_id, marque_id, code_article, name_ar, name_fr, unite, file,
   prix_achat, prix_vente, prix_gros, stock_initial, seuil_min 
 }) {
   const form = new FormData()
   form.append('sous_categorie_id', String(sous_categorie_id))
+  if (marque_id) form.append('marque_id', String(marque_id))
   form.append('code_article', String(code_article))
-  form.append('nom', String(nom))
+  if (name_ar) form.append('name_ar', String(name_ar))
+  if (name_fr) form.append('name_fr', String(name_fr))
   form.append('unite', String(unite || 'pièce'))
   form.append('actif', '1')
   form.append('image', file)
@@ -52,12 +59,14 @@ export async function updateArticle(id, payload) {
   })
 }
 
-export async function updateArticleWithImage(id, { sous_categorie_id, code_article, nom, unite, file }) {
+export async function updateArticleWithImage(id, { sous_categorie_id, marque_id, code_article, name_ar, name_fr, unite, file }) {
   const form = new FormData()
   form.append('_method', 'PUT')
   form.append('sous_categorie_id', String(sous_categorie_id))
+  if (marque_id) form.append('marque_id', String(marque_id))
   form.append('code_article', String(code_article))
-  form.append('nom', String(nom))
+  if (name_ar) form.append('name_ar', String(name_ar))
+  if (name_fr) form.append('name_fr', String(name_fr))
   form.append('unite', String(unite || 'pièce'))
   form.append('image', file)
 

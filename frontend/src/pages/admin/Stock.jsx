@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Minus, Pencil, Plus, Search, X } from 'lucide-react'
+import { LayoutGrid, List, Minus, Pencil, Plus, Search, X, Download } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import { apiFetch } from '../../lib/api'
 import { CSVLink } from 'react-csv'
@@ -24,6 +24,7 @@ export default function Stock() {
   const [creating, setCreating] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState('')
+  const [view, setView] = useState('list')
 
   const [form, setForm] = useState({
     article_id: '',
@@ -235,10 +236,29 @@ export default function Stock() {
           </select>
         </div>
         <div className="toolbar-right">
-          <button className="btn-ghost" type="button">
-              <CSVLink data={filtered} filename="stock.csv" style={{color:'red',textDecoration:'none'}}>
-                          Exporter CSV
-             </CSVLink>
+          <div className="view-toggles" style={{ display: 'flex', gap: '8px', marginRight: '12px' }}>
+            <button
+              className={`view-btn ${view === 'grid' ? 'view-btn-active' : ''}`}
+              type="button"
+              onClick={() => setView('grid')}
+              aria-label="Vue grille"
+            >
+              <LayoutGrid size={16} />
+            </button>
+            <button
+              className={`view-btn ${view === 'list' ? 'view-btn-active' : ''}`}
+              type="button"
+              onClick={() => setView('list')}
+              aria-label="Vue liste"
+            >
+              <List size={16} />
+            </button>
+          </div>
+          <button className="btn-secondary" type="button">
+            <Download size={16} />
+            <CSVLink data={filtered} filename="stock.csv" style={{ color: 'inherit', textDecoration: 'none' }}>
+              Exporter
+            </CSVLink>
           </button>
         </div>
       </div>
@@ -251,9 +271,13 @@ export default function Stock() {
           <div className="stock-card-title">Liste du stock ({filtered.length})</div>
         </div>
 
-        {loading ? (
-          <div className="stock-empty">Loading…</div>
-        ) : (
+      {loading ? (
+        <div className="stock-empty">Loading…</div>
+      ) : view === 'list' ? (
+        <div className="stock-card">
+          <div className="stock-card-head">
+            <div className="stock-card-title">Liste du stock ({filtered.length})</div>
+          </div>
           <div className="stock-table-wrap">
             <table className="stock-table">
               <thead>
@@ -279,7 +303,7 @@ export default function Stock() {
                         {code}
                         {s?.article?.nom || '—'}
                       </td>
-                      <td>{qty}</td>
+                      <td>{qty} {s?.article?.unite || ''}</td>
                       <td>{seuil}</td>
                       <td>
                         <span className={badgeCls}>{label}</span>
@@ -304,7 +328,47 @@ export default function Stock() {
               </tbody>
             </table>
           </div>
-        )}
+        </div>
+      ) : (
+        <div className="stock-grid">
+          {filtered.map((s) => {
+            const qty = Number(s?.quantite ?? 0)
+            const seuil = Number(s?.seuil_min ?? 0)
+            const low = qty <= seuil
+            const label = low ? 'Stock bas' : 'Stock OK'
+            const badgeCls = low ? 'status-badge status-annule' : 'status-badge status-livre'
+            return (
+              <div key={s.id} className="stock-item-card">
+                
+                <div className="stock-item-img">
+                   <img src={s?.article?.image || '/imagelogin.png'} alt={s?.article?.nom} />
+                </div>
+                <div className="stock-item-info">
+                  <div className="stock-item-name">{s?.article?.nom || '—'}</div>
+                  <div className="stock-item-code">{s?.article?.code_article || 'N/A'}</div>
+                  <div className="stock-item-stats">
+                    <div className="stat-box">
+                      <div className="stat-label">Quantité</div>
+                      <div className={`stat-val ${low ? 'val-danger' : 'val-success'}`}>{qty} <small>{s?.article?.unite || ''}</small></div>
+                    </div>
+                    <div className="stat-box">
+                      <div className="stat-label">Seuil Min</div>
+                      <div className="stat-val">{seuil}</div>
+                    </div>
+                  </div>
+                </div>
+                <div className="stock-item-foot">
+                   <button className="btn-adjust" onClick={() => openEdit(s)}>
+                      <Pencil size={14} />
+                      Gérer le stock
+                   </button>
+                </div>
+              </div>
+            )
+          })}
+          {filtered.length === 0 ? <div className="stock-empty">Aucun stock trouvé</div> : null}
+        </div>
+      )}
       </div>
 
       {open ? (
@@ -373,13 +437,14 @@ export default function Stock() {
             </form>
           </div>
         </div>
+        
       ) : null}
 
       {adjustOpen ? (
         <div className="modal-overlay" onClick={() => setAdjustOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
-              <div className="modal-title">Ajouter / Retirer du stock</div>
+              <div className="modal-title">Ajouter du stock</div>
               <button className="modal-x" type="button" onClick={() => setAdjustOpen(false)} aria-label="Fermer">
                 <X size={18} />
               </button>
@@ -402,57 +467,6 @@ export default function Stock() {
                   ))}
                 </select>
               </label>
-
-              <div className="form-grid">
-                <label className="form-label">
-                  Action
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    <button
-                      type="button"
-                      className={adjust.sens === 'plus' ? 'btn-primary' : 'btn-ghost'}
-                      onClick={() => setAdjust((p) => ({ ...p, sens: 'plus', motif: p.motif === 'vente' ? 'ajustement' : p.motif }))}
-                      disabled={submitting}
-                      style={{ flex: 1 }}
-                    >
-                      <Plus size={16} /> Ajouter
-                    </button>
-                    <button
-                      type="button"
-                      className={adjust.sens === 'moins' ? 'btn-danger' : 'btn-ghost'}
-                      onClick={() => setAdjust((p) => ({ ...p, sens: 'moins', motif: p.motif === 'achat' ? 'ajustement' : p.motif }))}
-                      disabled={submitting}
-                      style={{ flex: 1 }}
-                    >
-                      <Minus size={16} /> Retirer
-                    </button>
-                  </div>
-                </label>
-
-                <label className="form-label">
-                  Motif
-                  <select
-                    className="form-select"
-                    value={adjust.motif}
-                    onChange={(e) => setAdjust((p) => ({ ...p, motif: e.target.value }))}
-                    disabled={submitting}
-                  >
-                    {adjust.sens === 'moins' ? (
-                      <>
-                        <option value="vente">Vente</option>
-                        <option value="perte">Perte</option>
-                        <option value="don">Don</option>
-                        <option value="ajustement">Ajustement sortie</option>
-                      </>
-                    ) : (
-                      <>
-                        <option value="achat">Achat</option>
-                        <option value="retour">Retour</option>
-                        <option value="ajustement">Ajustement entrée</option>
-                      </>
-                    )}
-                  </select>
-                </label>
-              </div>
 
               <div className="form-grid">
                 <label className="form-label">

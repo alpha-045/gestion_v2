@@ -24,6 +24,8 @@ use App\Http\Controllers\Api\PaiementController;
 use App\Http\Controllers\Api\UniteController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\RetourController;
+use App\Http\Controllers\Api\MarqueController;
+use App\Http\Controllers\Api\ModePaiementController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn() => response()->json(['ok' => true]));
@@ -74,6 +76,8 @@ Route::apiResource('sous_categories', SousCategorieController::class);
 Route::apiResource('articles', ArticleController::class);
 Route::apiResource('prix_articles', PrixArticleController::class);
 Route::apiResource('unites', UniteController::class);
+Route::apiResource('marques', MarqueController::class);
+Route::apiResource('mode_paiements', ModePaiementController::class);
 
 Route::apiResource('stock', StockController::class);
 Route::apiResource('mouvements_stock', MouvementStockController::class)->only(['index', 'show', 'store']);

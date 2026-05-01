@@ -13,8 +13,11 @@ class Article extends Model
 
     protected $fillable =[
         'sous_categorie_id',
+        'marque_id',
         'code_article',
         'nom',
+        'name_ar',
+        'name_fr',
         'description',
         'unite',
         'image',
@@ -48,6 +51,11 @@ class Article extends Model
     public function sorties(): HasMany
     {
         return $this->hasMany(Sortie::class, 'article_id');
+    }
+
+    public function marque(): BelongsTo
+    {
+        return $this->belongsTo(Marque::class, 'marque_id');
     }
 }
 

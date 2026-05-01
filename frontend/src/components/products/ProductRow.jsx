@@ -8,10 +8,24 @@ export default function ProductRow({ product, onDetails, onEdit, onDelete }) {
           <img src={product.img} alt="" />
         </div>
         <div className="product-info">
-          <div className="product-name">{product.nom}</div>
+          <div className="product-name">
+            {product.nom}
+            {(product.name_ar || product.name_fr) && (
+              <div style={{ fontSize: '13px', color: '#64748b', fontWeight: 'normal' }}>
+                {product.name_fr} {product.name_ar && `| ${product.name_ar}`}
+              </div>
+            )}
+          </div>
           <div className="product-meta">
             {product.categoryName ? `${product.categoryName} / ` : ''}
-            {product.subCategoryName || product.categorie} <br />
+            {product.subCategoryName || product.categorie}
+            {product.marqueName && (
+              <>
+                <br />
+                <span style={{ color: '#0f766e', fontWeight: 'bold' }}>{product.marqueName}</span>
+              </>
+            )}
+            <br />
             {product?.code_article}
           </div>
         </div>

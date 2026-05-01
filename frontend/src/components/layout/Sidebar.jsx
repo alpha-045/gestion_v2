@@ -23,6 +23,7 @@ import {
   Package,
   Monitor,
   FileText,
+  Tag,
 } from "lucide-react";
 import { useAuth } from "../../auth/authContext";
 
@@ -30,8 +31,7 @@ export default function Sidebar({ open, onClose, onLogout }) {
   const [openSub, setOpenSub] = useState(null);
   const { hasAnyPermission, hasPermission } = useAuth();
 
-  const navItemClass = ({ isActive }) =>
-    isActive ? "nav-item nav-item-active" : "nav-item";
+  const navItemClass = ({ isActive }) =>isActive ? "nav-item nav-item-active" : "nav-item";
 
   function close() {
     onClose?.();
@@ -129,9 +129,13 @@ export default function Sidebar({ open, onClose, onLogout }) {
               to="/admin/categories"
             >
               <PackageSearch className="nav-icon" size={18} />
-              Catégories
+              Famille Catégories
             </NavLink>
           ) : null}
+          <NavLink className={navItemClass} to="/admin/marques">
+            <Tag className="nav-icon" size={18} />
+            Marques
+          </NavLink>
           <NavLink className={navItemClass} to="/admin/prix">
             <CircleDollarSign className="nav-icon" size={18} />
             Prix

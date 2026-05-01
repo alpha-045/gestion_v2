@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Check, Pencil, Plus, X } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
-import {
-  BarcodeFormat,
-  BrowserMultiFormatReader,
-  DecodeHintType,
-} from "@zxing/library";
 import { apiFetch } from "../../lib/api";
 // import Alert from "../../components/Alert";
 import ProductModal from "../../components/products/ProductModal";
@@ -26,7 +21,6 @@ export default function EntreeStock() {
   const [, setError] = useState("");
   const [, setSuccess] = useState("");
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState("scan");
 
   const [toast, setToast] = useState(null);
   const [missingCode, setMissingCode] = useState("");
@@ -34,11 +28,6 @@ export default function EntreeStock() {
   const [addProductOpen, setAddProductOpen] = useState(false);
 
   const [barcode, setBarcode] = useState("");
-  const [cameraError, setCameraError] = useState("");
-  const [scanning, setScanning] = useState(false);
-  const videoRef = useRef(null);
-  const readerRef = useRef(null);
-  const videoId = "ms-entree-video";
 
   const [articleQuery, setArticleQuery] = useState("");
 
@@ -47,13 +36,6 @@ export default function EntreeStock() {
   const [batchFournisseur, setBatchFournisseur] = useState("");
   const [batchNote, setBatchNote] = useState("");
 
-  const [form, setForm] = useState({
-    article_id: "",
-    fournisseur_id: "",
-    motif: "achat",
-    quantite: "",
-    note: "",
-  });
 
   async function loadAll() {
     setLoading(true);
@@ -139,181 +121,8 @@ export default function EntreeStock() {
     return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
-  async function submit(e) {
-    e.preventDefault();
-    setError("");
-    setSuccess("");
-
-    const article_id = String(form.article_id || "");
-    const quantite = Number(form.quantite);
-    if (!article_id) {
-      setError("Sélectionne un article");
-      return;
-    }
-    if (!Number.isFinite(quantite) || quantite <= 0) {
-      setError("Quantité invalide");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      let stock = stockByArticleId.get(article_id);
-
-      if (!stock) {
-        stock = await apiFetch("/api/stock", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            article_id: Number(article_id),
-            quantite: 0,
-            seuil_min: 0,
-          }),
-        });
-      }
-
-      const currentQty = Number(stock?.quantite ?? 0);
-      const newQty = currentQty + quantite;
-
-      await apiFetch(`/api/stock/${stock.id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quantite: newQty }),
-      });
-
-      await apiFetch("/api/mouvements_stock", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          article_id: Number(article_id),
-          fournisseur_id: form.fournisseur_id ? Number(form.fournisseur_id) : null,
-          type_mouvement: "entree",
-          motif: form.motif,
-          quantite,
-          note: form.note || null,
-          reference_type: "entree",
-          reference_id: null,
-        }),
-      });
-
-      setForm({ article_id: "", fournisseur_id: "", motif: "achat", quantite: "", note: "" });
-      setSuccess("Entrée enregistrée");
-      await loadAll();
-    } catch (e2) {
-      setError(e2?.message || "Erreur");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  function showToast(next) {
-    setToast(next);
-    window.clearTimeout(showToast._t);
-    showToast._t = window.setTimeout(() => setToast(null), 2600);
-  }
-
-  function stopScanner() {
-    try {
-      readerRef.current?.reset?.();
-    } catch {
-      // ignore
-    }
-    readerRef.current = null;
-    setScanning(false);
-  }
-
-  function startScanner() {
-    setCameraError("");
-    setScanning(true);
-
-    if (!videoRef.current) {
-      setCameraError("La caméra n'est pas prête.");
-      setScanning(false);
-      return;
-    }
-
-    stopScanner();
-
-    try {
-      const hints = new Map();
-      hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-        BarcodeFormat.EAN_13,
-        BarcodeFormat.EAN_8,
-        BarcodeFormat.CODE_128,
-        BarcodeFormat.QR_CODE,
-      ]);
-      hints.set(DecodeHintType.TRY_HARDER, true);
-
-      const reader = new BrowserMultiFormatReader(hints, 500);
-      readerRef.current = reader;
-
-      const constraints = {
-        audio: false,
-        video: {
-          facingMode: { ideal: "environment" },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-      };
-
-      const maybePromise = reader.decodeFromConstraints(
-        constraints,
-        videoId,
-        (result, err) => {
-          if (result) {
-            const text = result.getText?.()
-              ? result.getText()
-              : String(result);
-            const value = (text || "").toString();
-            if (!value) return;
-            setBarcode(value);
-            stopScanner();
-            onBarcode(value);
-            return;
-          }
-
-          if (
-            err &&
-            err.name &&
-            err.name !== "NotFoundException" &&
-            err.name !== "ChecksumException" &&
-            err.name !== "FormatException"
-          ) {
-            setCameraError("Erreur scanner: " + err.name);
-          }
-        },
-      );
-
-      if (maybePromise?.catch) {
-        maybePromise.catch(() => {
-          setCameraError("Accès caméra refusé ou indisponible.");
-          setScanning(false);
-        });
-      }
-    } catch {
-      setCameraError(
-        "Impossible d'accéder à la caméra. Vérifie les permissions.",
-      );
-      setScanning(false);
-    }
-  }
-
-  function onBarcode(value) {
-    const code = (value || "").toString().trim();
-    if (!code) return;
-
-    const a = articleByCode.get(code);
-    if (!a) {
-      stopScanner();
-      setMissingCode(code);
-      setAskAddOpen(true);
-      showToast({
-        type: "error",
-        title: "Code-barres introuvable",
-        message: `Aucun article avec le code ${code}.`,
-      });
-      return;
-    }
-
+  function addItem(a) {
+    if (!a) return;
     setItems((prev) => {
       const existingIdx = prev.findIndex(
         (it) => String(it.article_id) === String(a.id),
@@ -339,19 +148,38 @@ export default function EntreeStock() {
         ...prev,
       ];
     });
-
-    setBarcode(""); // Clear barcode after successful add
-
     showToast({
       type: "success",
       title: "Article ajouté",
       message: `${a.nom}`,
     });
+  }
 
-    window.clearTimeout(onBarcode._t);
-    onBarcode._t = window.setTimeout(() => {
-      if (open && mode === "scan") startScanner();
-    }, 650);
+  function showToast(next) {
+    setToast(next);
+    window.clearTimeout(showToast._t);
+    showToast._t = window.setTimeout(() => setToast(null), 2600);
+  }
+
+
+  function onBarcode(value) {
+    const code = (value || "").toString().trim();
+    if (!code) return;
+
+    const a = articleByCode.get(code);
+    if (!a) {
+      setMissingCode(code);
+      setAskAddOpen(true);
+      showToast({
+        type: "error",
+        title: "Code-barres introuvable",
+        message: `Aucun article avec le code ${code}.`,
+      });
+      return;
+    }
+
+    addItem(a);
+    setBarcode("");
   }
 
   async function createProduct(values) {
@@ -402,35 +230,7 @@ export default function EntreeStock() {
         message: `${article.nom}`,
       });
       await loadAll();
-      setBarcode(String(article.code_article || ""));
-      
-      setItems((prev) => {
-        const idx = prev.findIndex(
-          (it) => String(it.article_id) === String(article.id),
-        );
-        if (idx >= 0) {
-          const next = [...prev];
-          next[idx] = {
-            ...next[idx],
-            quantite: Number(next[idx].quantite || 0) + 1,
-          };
-          return next;
-        }
-        return [
-          ...prev,
-          {
-            article_id: article.id,
-            code_article: article.code_article,
-            nom: article.nom,
-            quantite: 1,
-          },
-        ];
-      });
-
-      window.clearTimeout(onBarcode._t);
-      onBarcode._t = window.setTimeout(() => {
-        if (open && mode === "scan") startScanner();
-      }, 650);
+      addItem(article);
     } catch (e) {
       setError(e?.message || "Erreur");
       showToast({
@@ -538,22 +338,12 @@ export default function EntreeStock() {
   }
 
   useEffect(() => {
-    if (!open) {
-      stopScanner();
-      setCameraError("");
-      return;
+    if (open) {
+      const input = document.querySelector(".ms-form-input");
+      input?.focus();
     }
-    if (mode === "scan") startScanner();
-    return () => stopScanner();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, mode]);
+  }, [open]);
 
-  const selectedArticle = form.article_id
-    ? articleById.get(String(form.article_id))
-    : null;
-  const selectedStock = form.article_id
-    ? stockByArticleId.get(String(form.article_id))
-    : null;
   const scannedArticle =
     barcode.trim() && articleByCode.get(barcode.trim())
       ? articleByCode.get(barcode.trim())
@@ -610,198 +400,28 @@ export default function EntreeStock() {
               </button>
             </div>
             <div className="modal-body">
-              <div className="ms-seg">
-                <button
-                  className={
-                    mode === "manual"
-                      ? "ms-seg-btn ms-seg-btn-active"
-                      : "ms-seg-btn"
-                  }
-                  type="button"
-                  onClick={() => setMode("manual")}
-                >
-                  <Pencil size={16} /> Saisie Manuelle
-                </button>
-                <button
-                  className={
-                    mode === "scan"
-                      ? "ms-seg-btn ms-seg-btn-active"
-                      : "ms-seg-btn"
-                  }
-                  type="button"
-                  onClick={() => setMode("scan")}
-                >
-                  <Camera size={16} /> Scanner Code-Barre
-                </button>
-              </div>
+              <div className="ms-scanner">
+                <div className="ms-scanner-layout">
+                 
 
-              {mode === "manual" ? (
-                <form className="ms-scanner" onSubmit={submit}>
-                  <label className="form-label">
-                    Rechercher un article (nom ou code)
-                    <input
-                      className="form-input"
-                      value={articleQuery}
-                      onChange={(e) => setArticleQuery(e.target.value)}
-                      placeholder="Ex: ART-123 ou Farine"
-                      disabled={loading || submitting}
-                    />
-                  </label>
+                  <div className="ms-scanner-right">
 
-                  <label className="form-label">
-                    Article
-                    <select
-                      className="form-select"
-                      value={form.article_id}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, article_id: e.target.value }))
-                      }
-                      disabled={loading || submitting}
-                    >
-                      <option value="">Sélectionner un article</option>
-                      {manualCandidates.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.code_article ? `${a.code_article} — ` : ""}
-                          {a.nom}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
 
-                  <div className="form-grid">
-                    <label className="form-label">
-                      Motif
-                      <select
-                        className="form-select"
-                        value={form.motif}
-                        onChange={(e) =>
-                          setForm((p) => ({ ...p, motif: e.target.value }))
-                        }
-                        disabled={loading || submitting}
-                      >
-                        <option value="achat">Achat</option>
-                        <option value="retour">Retour client</option>
-                        <option value="ajustement">Ajustement entrée</option>
-                      </select>
-                    </label>
-
-                    <label className="form-label">
-                      Fournisseur
-                      <select
-                        className="form-select"
-                        value={form.fournisseur_id}
-                        onChange={(e) =>
-                          setForm((p) => ({ ...p, fournisseur_id: e.target.value }))
-                        }
-                        disabled={loading || submitting}
-                      >
-                        <option value="">Aucun (optionnel)</option>
-                        {fournisseurs.map((f) => (
-                          <option key={f.id} value={f.id}>
-                            {f.nom}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <label className="form-label">
-                      Quantité
-                      <input
-                        className="form-input"
-                        type="number"
-                        step="0.001"
-                        value={form.quantite}
-                        onChange={(e) =>
-                          setForm((p) => ({ ...p, quantite: e.target.value }))
-                        }
-                        disabled={loading || submitting}
-                      />
-                    </label>
-                  </div>
-
-                  <label className="form-label">
-                    Note (optionnel)
-                    <textarea
-                      className="form-input ms-textarea"
-                      value={form.note}
-                      onChange={(e) =>
-                        setForm((p) => ({ ...p, note: e.target.value }))
-                      }
-                      disabled={loading || submitting}
-                    />
-                  </label>
-
-                  {selectedArticle ? (
-                    <div className="movement-hint">
-                      <div className="movement-hint-title">
-                        {selectedArticle.nom}
-                      </div>
-                      <div className="movement-hint-sub">
-                        Stock actuel:{" "}
-                        <span className="movement-hint-strong">
-                          {Number(selectedStock?.quantite ?? 0)}
-                        </span>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <div className="modal-foot">
-                    <button
-                      className="btn-ghost"
-                      type="button"
-                      onClick={() => setOpen(false)}
-                      disabled={submitting}
-                    >
-                      Annuler
-                    </button>
-                    <button
-                      className="btn-primary"
-                      type="submit"
-                      disabled={loading || submitting}
-                    >
-                      {submitting
-                        ? "Enregistrement…"
-                        : "Enregistrer le mouvement"}
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <div className="ms-scanner">
-                  <div className="ms-scanner-layout">
-                    <div className="ms-scanner-left">
-                      <div className="ms-viewfinder">
-                        <div className="ms-viewfinder-corners"><span /></div>
-                        <video
-                          id={videoId}
-                          className="ms-video"
-                          ref={videoRef}
-                          muted
-                          playsInline
-                        />
-                        {scanning ? <div className="ms-scanline" /> : null}
-                      </div>
-
-                      {cameraError ? (
-                        <div className="ms-banner ms-banner-err">
-                          {cameraError}
-                        </div>
-                      ) : null}
-
-                      <div className="ms-scan-hint">
-                        Place le code-barres dans le cadre. Tu peux aussi saisir
-                        le code manuellement.
-                      </div>
-
+                    <div className="ms-input-section">
+                      <div className="form-label">Scanner Article</div>
                       <div className="ms-barcode-row">
                         <div className="ms-barcode-input">
                           <input
                             className="ms-form-input"
+                            autoFocus
                             value={barcode}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setBarcode(val);
+                            onChange={(e) => setBarcode(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                onBarcode(barcode);
+                              }
                             }}
-                            placeholder="Code-barres (EAN, Code128, QR…)"
+                            placeholder="Scannez ici..."
                           />
                           <button
                             className="ms-btn-primary"
@@ -809,195 +429,197 @@ export default function EntreeStock() {
                             onClick={() => onBarcode(barcode)}
                             disabled={submitting || loading || !barcode.trim()}
                           >
-                            <Check size={16} /> Valider
+                            <Check size={16} />
                           </button>
                         </div>
                       </div>
                     </div>
 
-                    <div className="ms-scanner-right">
-                      {scannedArticle ? (
-                        <div className="ms-article-card">
-                          <div>
-                            <div className="ms-article-name">
-                              {scannedArticle.nom}
+                    <div className="ms-input-section" style={{ marginTop: '20px' }}>
+                      <div className="form-label">Ou Rechercher Manuellement</div>
+                      <div className="ms-search-row">
+                        <input
+                          className="ms-form-input"
+                          value={articleQuery}
+                          onChange={(e) => setArticleQuery(e.target.value)}
+                          placeholder="Nom ou code..."
+                        />
+                      </div>
+                      {articleQuery.trim() && (
+                        <div className="ms-manual-list">
+                          {manualCandidates.slice(0, 5).map((a) => (
+                            <div 
+                              key={a.id} 
+                              className="ms-manual-item"
+                              onClick={() => {
+                                addItem(a);
+                                setArticleQuery("");
+                              }}
+                            >
+                              <div className="ms-manual-item-name">{a.nom}</div>
+                              <div className="ms-manual-item-code">{a.code_article}</div>
                             </div>
-                            <div className="ms-article-meta">
-                              <span>Code: {scannedArticle.code_article}</span>
-                              <span>
-                                Stock: {Number(scannedStock?.quantite ?? 0)}
-                              </span>
-                              <span>Prix vente: {scannedPrix} MAD</span>
-                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                    {scannedArticle ? (
+                      <div className="ms-article-card" style={{ marginTop: '20px' }}>
+                        <div>
+                          <div className="ms-article-name">
+                            {scannedArticle.nom}
+                          </div>
+                          <div className="ms-article-meta">
+                            <span>Code: {scannedArticle.code_article}</span>
+                            <span>
+                              Stock: {Number(scannedStock?.quantite ?? 0)}
+                            </span>
+                            <span>Prix vente: {scannedPrix} MAD</span>
                           </div>
                         </div>
-                      ) : null}
+                      </div>
+                    ) : null}
+                  </div>
 
-                      <div className="ms-items">
-                        <div className="ms-items-head">
-                          <div className="ms-items-title">
-                            Articles scannés ({items.length})
-                          </div>
-                          <button
-                            className="ms-btn-ghost"
+                    <div className="ms-items">
+                      <div className="ms-items-head">
+                        <div className="ms-items-title">
+                          Articles à traiter ({items.length})
+                        </div>
+                        <div className="ms-items-actions">
+                          <button 
+                            className="ms-btn-danger ms-btn-sm"
                             type="button"
-                            onClick={() => {
-                              setBarcode("");
-                              startScanner();
-                            }}
-                            disabled={submitting}
+                            onClick={() => setItems([])}
+                            disabled={items.length === 0}
                           >
-                            Scanner un autre article
+                            Vider la liste
                           </button>
                         </div>
+                      </div>
 
-                        <div className="ms-batch-controls" style={{ padding: '0 20px 15px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '15px' }}>
-                          <div>
-                            <label className="form-label">Motif Global</label>
+                      <div className="ms-batch-controls">
+                        <div className="form-grid">
+                          <label className="form-label">
+                            Motif Global
                             <select className="form-select" value={batchMotif} onChange={e => setBatchMotif(e.target.value)}>
                               <option value="achat">Achat</option>
                               <option value="retour_client">Retour client</option>
                               <option value="ajustement_entree">Ajustement entrée</option>
                             </select>
-                          </div>
-                          <div>
-                            <label className="form-label">Fournisseur Global</label>
+                          </label>
+                          <label className="form-label">
+                            Fournisseur Global
                             <select className="form-select" value={batchFournisseur} onChange={e => setBatchFournisseur(e.target.value)}>
                               <option value="">Aucun (optionnel)</option>
                               {fournisseurs.map(f => <option key={f.id} value={f.id}>{f.nom}</option>)}
                             </select>
-                          </div>
-                          <div style={{ gridColumn: 'span 2' }}>
-                            <label className="form-label">Note / Référence</label>
-                            <textarea 
-                              className="form-input" 
-                              rows="1" 
-                              style={{ minHeight: '40px' }}
-                              value={batchNote} 
-                              onChange={e => setBatchNote(e.target.value)} 
-                              placeholder="Note globale pour cette entrée..."
-                            />
-                          </div>
+                          </label>
                         </div>
+                        <label className="form-label">
+                          Note / Référence
+                          <textarea 
+                            className="form-input" 
+                            rows="2" 
+                            style={{ minHeight: '60px' }}
+                            value={batchNote} 
+                            onChange={e => setBatchNote(e.target.value)} 
+                            placeholder="Note globale pour cette entrée..."
+                          />
+                        </label>
+                      </div>
 
-                        <div className="ms-items-table-wrap">
-                          <table className="ms-items-table">
-                            <thead>
-                              <tr>
-                                <th>Article</th>
-                                <th>Stock</th>
-                                <th>Prix vente</th>
-                                <th>Quantité</th>
-                                <th>Action</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {items.map((it) => {
-                                const a = articleById.get(
-                                  String(it.article_id),
-                                );
-                                const st = stockByArticleId.get(
-                                  String(it.article_id),
-                                );
-                                const q = Number(st?.quantite ?? 0);
-                                const seuil = Number(st?.seuil_min ?? 0);
-                                const low = q <= seuil;
-                                const prix = Number(a?.prix?.prix_vente ?? 0);
-                                return (
-                                  <tr key={it.article_id}>
-                                    <td>
-                                      {a?.nom || it.nom}{" "}
-                                      <span className="ms-badge">
-                                        {a?.code_article || it.code_article}
-                                      </span>
-                                    </td>
-                                    <td>
-                                      <span
-                                        className={
-                                          low
-                                            ? "ms-badge ms-badge-low"
-                                            : "ms-badge ms-badge-ok"
-                                        }
-                                      >
-                                        {q}
-                                      </span>
-                                    </td>
-                                    <td>{prix} MAD</td>
-                                    <td className="ms-qty">
-                                      <input
-                                        className="ms-form-input"
-                                        type="number"
-                                        step="0.001"
-                                        value={it.quantite}
-                                        onChange={(e) => {
-                                          const v = e.target.value;
-                                          setItems((prev) =>
-                                            prev.map((x) =>
-                                              x.article_id === it.article_id
-                                                ? { ...x, quantite: v }
-                                                : x,
-                                            ),
-                                          );
-                                        }}
-                                      />
-                                    </td>
-                                    <td>
-                                      <div className="ms-row-actions">
-                                        <button
-                                          className="ms-btn-danger"
-                                          type="button"
-                                          onClick={() =>
-                                            setItems((prev) =>
-                                              prev.filter(
-                                                (x) =>
-                                                  x.article_id !==
-                                                  it.article_id,
-                                              ),
-                                            )
-                                          }
-                                          disabled={submitting}
-                                        >
-                                          Supprimer
-                                        </button>
-                                      </div>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                              {items.length === 0 ? (
-                                <tr>
-                                  <td colSpan="5" className="ms-empty-cell">
-                                    Aucun article scanné
+                      <div className="ms-items-table-wrap">
+                        <table className="ms-items-table">
+                          <thead>
+                            <tr>
+                              <th>Article</th>
+                              <th>Stock</th>
+                              <th>Quantité</th>
+                              <th>Action</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {items.map((it) => {
+                              const a = articleById.get(String(it.article_id));
+                              const st = stockByArticleId.get(String(it.article_id));
+                              const q = Number(st?.quantite ?? 0);
+                              return (
+                                <tr key={it.article_id}>
+                                  <td>
+                                    <div className="ms-table-article">
+                                      <span className="ms-table-name">{a?.nom || it.nom}</span>
+                                      <span className="ms-table-code">{a?.code_article || it.code_article}</span>
+                                    </div>
+                                  </td>
+                                  <td>{q}</td>
+                                  <td className="ms-qty">
+                                    <input
+                                      className="ms-form-input ms-qty-input"
+                                      type="number"
+                                      step="0.001"
+                                      value={it.quantite}
+                                      onChange={(e) => {
+                                        const v = e.target.value;
+                                        setItems((prev) =>
+                                          prev.map((x) =>
+                                            x.article_id === it.article_id
+                                              ? { ...x, quantite: v }
+                                              : x,
+                                          ),
+                                        );
+                                      }}
+                                    />
+                                  </td>
+                                  <td>
+                                    <button
+                                      className="ms-btn-icon-danger"
+                                      type="button"
+                                      onClick={() =>
+                                        setItems((prev) =>
+                                          prev.filter((x) => x.article_id !== it.article_id),
+                                        )
+                                      }
+                                    >
+                                      <X size={14} />
+                                    </button>
                                   </td>
                                 </tr>
-                              ) : null}
-                            </tbody>
-                          </table>
-                        </div>
+                              );
+                            })}
+                            {items.length === 0 ? (
+                              <tr>
+                                <td colSpan="4" className="ms-empty-cell">
+                                  Aucun article sélectionné
+                                </td>
+                              </tr>
+                            ) : null}
+                          </tbody>
+                        </table>
                       </div>
+                    </div>
 
-                      <div className="ms-modal-foot">
-                        <button
-                          className="ms-btn-ghost"
-                          type="button"
-                          onClick={() => setOpen(false)}
-                          disabled={submitting}
-                        >
-                          Annuler
-                        </button>
-                        <button
-                          className="ms-btn-primary"
-                          type="button"
-                          onClick={validateBatch}
-                          disabled={submitting}
-                        >
-                          {submitting ? "Validation…" : "Valider"}
-                        </button>
-                      </div>
+                    <div className="ms-modal-foot">
+                      <button
+                        className="ms-btn-ghost"
+                        type="button"
+                        onClick={() => setOpen(false)}
+                        disabled={submitting}
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        className="ms-btn-primary"
+                        type="button"
+                        onClick={validateBatch}
+                        disabled={submitting || items.length === 0}
+                      >
+                        {submitting ? "Validation…" : "Valider l'entrée"}
+                      </button>
                     </div>
                   </div>
                 </div>
-              )}
+              </div>
             </div>
           </div>
         </div>
@@ -1077,7 +699,6 @@ export default function EntreeStock() {
                   onClick={() => {
                     setAskAddOpen(false);
                     setMissingCode("");
-                    if (open && mode === "scan") startScanner();
                   }}
                   disabled={submitting}
                 >
@@ -1109,7 +730,6 @@ export default function EntreeStock() {
         onClose={() => {
           setAddProductOpen(false);
           setMissingCode("");
-          if (open && mode === "scan") startScanner();
         }}
         onSubmit={createProduct}
       />
