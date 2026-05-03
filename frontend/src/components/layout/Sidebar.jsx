@@ -126,10 +126,10 @@ export default function Sidebar({ open, onClose, onLogout }) {
           {hasAnyPermission(["categories.view", "categories.manage"]) ? (
             <NavLink
               className={navItemClass}
-              to="/admin/categories"
+              to="/admin/familles"
             >
               <PackageSearch className="nav-icon" size={18} />
-              Famille Catégories
+              Familles Catégories
             </NavLink>
           ) : null}
           <NavLink className={navItemClass} to="/admin/marques">

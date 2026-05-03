@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ArticleController;
+use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\CommandeVenteController;
@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\RetourController;
 use App\Http\Controllers\Api\MarqueController;
 use App\Http\Controllers\Api\ModePaiementController;
+use App\Http\Controllers\Api\FamilleController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn() => response()->json(['ok' => true]));
@@ -73,6 +74,7 @@ Route::middleware(['auth:sanctum', 'permission:utilisateurs.manage|systeme.setti
 
 Route::apiResource('categories', CategoryController::class);
 Route::apiResource('sous_categories', SousCategorieController::class);
+Route::apiResource('familles', FamilleController::class);
 Route::apiResource('articles', ArticleController::class);
 Route::apiResource('prix_articles', PrixArticleController::class);
 Route::apiResource('unites', UniteController::class);

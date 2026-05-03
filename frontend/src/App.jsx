@@ -19,7 +19,8 @@ import Promotions from './pages/admin/Promotions'
 import Roles from './pages/admin/Roles'
 import SortieStock from './pages/admin/SortieStock'
 import Stock from './pages/admin/Stock'
-import SubCategories from './pages/admin/SubCategories'
+import SousCategories from './pages/admin/SousCategories'
+import Articles from './pages/admin/Articles'
 import Utilisateurs from './pages/admin/Utilisateurs'
 import Ventes from './pages/admin/Ventes'
 import PointDeVente from './pages/admin/PointDeVente'
@@ -31,6 +32,7 @@ import MouvementsStock from './pages/admin/MouvementsStock'
 import CategoryProducts from './pages/admin/CategoryProducts'
 import Marques from './pages/admin/Marques'
 import ClientProfile from './pages/admin/ClientProfile'
+import Familles from './pages/admin/Familles'
 
 function RootRedirect() {
   const { user, loading, hasAnyPermission } = useAuth()
@@ -38,7 +40,7 @@ function RootRedirect() {
 
   if (user) {
     if (hasAnyPermission(['produits.view', 'produits.create', 'produits.edit'])) return <Navigate to="/admin/produits" replace />
-    if (hasAnyPermission(['categories.view', 'categories.manage'])) return <Navigate to="/admin/categories" replace />
+    if (hasAnyPermission(['categories.view', 'categories.manage'])) return <Navigate to="/admin/familles" replace />
     return <Navigate to="/admin/account" replace />
   }
 
@@ -59,9 +61,11 @@ function App() {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="produits" element={<Produits />} />
           <Route path="produits/:id" element={<ProductDetails />} />
+          <Route path="familles" element={<Familles />} />
+          <Route path="familles/:familleId/categories" element={<Categories />} />
           <Route path="categories" element={<Categories />} />
-          <Route path="categories/:categoryId" element={<SubCategories />} />
-          <Route path="categories/:categoryId/sub/:subCategoryId" element={<CategoryProducts />} />
+          <Route path="categories/:categorieId" element={<SousCategories />} />
+          <Route path="sous_categories/:sousCategorieId/articles" element={<Articles />} />
           <Route path="marques" element={<Marques />} />
 
           {/* ── GESTION DE TRAVAIL ── */}

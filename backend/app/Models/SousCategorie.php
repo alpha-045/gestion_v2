@@ -24,8 +24,8 @@ class SousCategorie extends Model
         return $this->belongsTo(Category::class, 'categorie_id');
     }
 
-    public function articles(): HasMany
+    public function subCategories(): HasMany
     {
-        return $this->hasMany(Article::class, 'sous_categorie_id');
+        return $this->hasMany(SubCategory::class, 'sous_categorie_id');
     }
 }

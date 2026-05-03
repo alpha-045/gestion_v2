@@ -17,32 +17,56 @@ class CategoryController extends CrudController
         'name_ar' => ['nullable', 'string', 'max:100'],
         'name_fr' => ['nullable', 'string', 'max:100'],
         'description' => ['nullable', 'string'],
-        'image' => ['required', 'image'],
+        'famille_id' => ['nullable', 'exists:familles,id'],
+        'image' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
     ];
 
     protected array $updateRules = [
-        'nom' => ['sometimes', 'required', 'string', 'max:100'],
+        'nom' => ['sometimes', 'nullable', 'string', 'max:100'],
         'name_ar' => ['nullable', 'string', 'max:100'],
         'name_fr' => ['nullable', 'string', 'max:100'],
         'description' => ['nullable', 'string'],
-        'image' => ['nullable', 'image'],
+        'famille_id' => ['nullable', 'exists:familles,id'],
+'image' => ['nullable', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
     ];
+
+    public function index(Request $request)
+    {
+        $query = $this->modelClass::query()->with($this->with);
+
+        if ($request->has('famille_id') && $request->famille_id) {
+            $query->where('famille_id', $request->famille_id);
+        }
+
+        $perPage = (int) $request->query('per_page', 20);
+        $perPage = max(1, min(1000, $perPage));
+
+        return response()->json($query->paginate($perPage));
+    }
 
     public function store(Request $request)
     {
         $data = $request->validate($this->storeRules);
 
+        $data['nom'] = !empty($data['name_fr'])
+            ? $data['name_fr']
+            : (!empty($data['name_ar']) ? $data['name_ar'] : 'Sans nom');
+
+        $imageFile = $request->file('image');
+        unset($data['image']);
+
         /** @var Category $model */
         $model = new $this->modelClass();
-
-        $path = Storage::disk('public')->putFile('categories', $request->file('image'));
-        $data['image'] = Storage::url($path);
-
-        $data['nom'] = (!empty($data['name_fr']) ? $data['name_fr'] : (!empty($data['name_ar']) ? $data['name_ar'] : 'Sans nom'));
         $model->fill($data);
         $model->save();
 
+        $path = $imageFile->store('categories/' . $model->id, 'public');
+
+        $model->image = Storage::url($path);
+        $model->save();
+
         $this->logAction('create', $model->getTable(), (int) $model->getKey(), $data);
+
         $model->load($this->with);
 
         return response()->json($model, 201);
@@ -55,19 +79,25 @@ class CategoryController extends CrudController
 
         $data = $request->validate($this->updateRules);
 
-        if ($request->hasFile('image')) {
-            $this->deletePublicFileIfAny($model->image);
-            $path = Storage::disk('public')->putFile('categories', $request->file('image'));
-            $data['image'] = Storage::url($path);
+        if (!empty($data['name_fr']) || !empty($data['name_ar'])) {
+            $data['nom'] = !empty($data['name_fr'])
+                ? $data['name_fr']
+                : $data['name_ar'];
         }
 
-        if (!empty($data['name_fr']) || !empty($data['name_ar'])) {
-            $data['nom'] = !empty($data['name_fr']) ? $data['name_fr'] : $data['name_ar'];
+        if ($request->hasFile('image')) {
+            $this->deletePublicFileIfAny($model->image);
+            $path = $request->file('image')->store('categories/' . $model->id, 'public');
+            $data['image'] = Storage::url($path);
+        } else {
+            unset($data['image']);
         }
+
         $model->fill($data);
         $model->save();
 
         $this->logAction('update', $model->getTable(), (int) $model->getKey(), $data);
+
         $model->load($this->with);
 
         return response()->json($model);
@@ -75,10 +105,17 @@ class CategoryController extends CrudController
 
     private function deletePublicFileIfAny(?string $url): void
     {
-        if (!$url) return;
-        if (!str_starts_with($url, '/storage/')) return;
-        $path = ltrim(substr($url, strlen('/storage/')), '/');
-        if ($path) {
+        if (!$url) {
+            return;
+        }
+
+        if (!str_starts_with($url, '/storage/')) {
+            return;
+        }
+
+        $path = ltrim(str_replace('/storage/', '', $url), '/');
+
+        if ($path && Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
         }
     }

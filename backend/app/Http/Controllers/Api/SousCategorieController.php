@@ -34,14 +34,17 @@ class SousCategorieController extends CrudController
     {
         $data = $request->validate($this->storeRules);
 
+        $imageFile = $request->file('image');
+        unset($data['image']);
+
         /** @var SousCategorie $model */
         $model = new $this->modelClass();
-
-        $path = Storage::disk('public')->putFile('sous_categories', $request->file('image'));
-        $data['image'] = Storage::url($path);
-
         $data['nom'] = (!empty($data['name_fr']) ? $data['name_fr'] : (!empty($data['name_ar']) ? $data['name_ar'] : 'Sans nom'));
         $model->fill($data);
+        $model->save();
+
+        $path = $imageFile->store('sous_categories/' . $model->id, 'public');
+        $model->image = Storage::url($path);
         $model->save();
 
         $this->logAction('create', $model->getTable(), (int) $model->getKey(), $data);
@@ -59,8 +62,10 @@ class SousCategorieController extends CrudController
 
         if ($request->hasFile('image')) {
             $this->deletePublicFileIfAny($model->image);
-            $path = Storage::disk('public')->putFile('sous_categories', $request->file('image'));
+            $path = $request->file('image')->store('sous_categories/' . $model->id, 'public');
             $data['image'] = Storage::url($path);
+        } else {
+            unset($data['image']);
         }
 
         if (!empty($data['name_fr']) || !empty($data['name_ar'])) {

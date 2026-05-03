@@ -15,7 +15,13 @@ class Category extends Model
         'name_fr',
         'description',
         'image',
+        'famille_id',
     ];
+
+    public function famille()
+    {
+        return $this->belongsTo(Famille::class);
+    }
 
     public function sousCategories(): HasMany
     {

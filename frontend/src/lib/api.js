@@ -1,5 +1,7 @@
 export const TOKEN_KEY = 'gs_token'
 
+const API_BASE = 'http://localhost:8000'
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY)
 }
@@ -20,7 +22,9 @@ export async function apiFetch(path, options = {}) {
 
   if (token && token !== 'fake-token') headers.set('Authorization', `Bearer ${token}`)
 
-  const res = await fetch(path.startsWith('/') ? path : `/${path}`, {
+  const url = `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`
+
+  const res = await fetch(url, {
     ...options,
     headers,
   })

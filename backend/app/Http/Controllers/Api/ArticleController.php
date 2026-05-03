@@ -54,11 +54,15 @@ class ArticleController extends CrudController
 
         try {
             return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $data, $model) {
-                $path = Storage::disk('public')->putFile('articles', $request->file('image'));
-                $data['image'] = Storage::url($path);
+                $imageFile = $request->file('image');
+                unset($data['image']);
 
                 $data['nom'] = (!empty($data['name_fr']) ? $data['name_fr'] : (!empty($data['name_ar']) ? $data['name_ar'] : 'Sans nom'));
                 $model->fill($data);
+                $model->save();
+
+                $path = $imageFile->store('articles/' . $model->id, 'public');
+                $model->image = Storage::url($path);
                 $model->save();
 
                 if ($request->has('prix_vente')) {
@@ -111,8 +115,10 @@ class ArticleController extends CrudController
         try {
             if ($request->hasFile('image')) {
                 $this->deletePublicFileIfAny($model->image);
-                $path = Storage::disk('public')->putFile('articles', $request->file('image'));
+                $path = $request->file('image')->store('articles/' . $model->id, 'public');
                 $data['image'] = Storage::url($path);
+            } else {
+                unset($data['image']);
             }
 
             if (!empty($data['name_fr']) || !empty($data['name_ar'])) {
